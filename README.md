@@ -1,8 +1,11 @@
 # LMNT tungsten TDS demo
 
-Demo of a FESTIM workflow to answer: after a tungsten sample is irradiated by
-the LMNT proton beam, how hot does a TDS need to go to release all the
-hydrogen isotopes and helium produced in it?
+Demo of a FESTIM workflow to answer three questions about a tungsten sample
+irradiated by the LMNT proton beam:
+
+1. How much helium is generated in the sample?
+2. How can it be removed, to measure it and confirm that amount?
+3. What does that look like on a TDS?
 
 ## Run
 
@@ -12,29 +15,30 @@ conda activate lmnt-modelling
 
 python 00_download_tendl.py                   # TENDL-2025 ENDF files for p + W
 python 01_irradiation_conditions.py           # beam + TENDL -> gas production
-python 02_festim_model.py traps_anneal        # irradiation, rest and TDS (~5 min)
-python 02_festim_model.py traps_survive       # same, second scenario
+python 02_festim_model.py helium_stabilises   # irradiation, rest and TDS (~5 min)
+python 02_festim_model.py no_stabilisation    # same, second scenario
 python 03_plot_irradiation.py                 # gas and trap build-up
-python 04_plot_tds.py                         # TDS of the two scenarios
-python 05_make_gifs.py traps_anneal           # gifs of the concentration profiles
-python 05_make_gifs.py traps_survive
+python 04_plot_tds.py                         # TDS and helium release
+python 05_make_gifs.py helium_stabilises      # gifs of the concentration profiles
 ```
 
 All inputs are in `parameters.py`. Outputs go to `results/`, TENDL files to
 `data/tendl/`. The plots share one style, `lmnt.mplstyle`.
 
-A detailed description of the model, its assumptions and the results is in
-[report/report.pdf](report/report.pdf) (LaTeX source in `report/report.tex`).
+A description of the model, its assumptions and the results is in
+[report/report.pdf](report/report.pdf) (LaTeX source in `report/report.tex`),
+and the highlights are in the slides `slides/LMNT_helium_TDS.pptx` (built by
+`slides/make_slides.py`, which needs `python-pptx`).
 
 ## Two scenarios
 
-The release of helium depends on what happens to the traps above 1300 K,
-which the trap model was not fitted for. The model is therefore run twice:
+All the traps anneal near 2000 K. What is less certain is what a helium atom
+does to the vacancy it sits in, so the model is run twice:
 
-| Scenario | Annealing of the traps |
+| Scenario | A vacancy that holds a helium atom |
 |---|---|
-| `traps_anneal` | Dark et al. 2024, plus a term that removes all traps near 2000 K |
-| `traps_survive` | Dark et al. 2024 only: 70 to 130 appm of each trap left at 2500 K |
+| `helium_stabilises` | does not anneal: it stays until the helium has detrapped |
+| `no_stabilisation` | anneals like an empty vacancy, and sets its helium free |
 
 ## Model
 
@@ -51,30 +55,38 @@ which the trap model was not fitted for. The model is therefore run twice:
   (Nucl. Fusion 64, 086026), with the trap creation and annealing model of
   that paper. The intrinsic trap of the paper is left out (defect-free single
   crystal).
-- In the `traps_anneal` scenario a high-temperature annealing term is added
-  to every trap, so that they are gone at about 2000 K, following Zibrov et
-  al. 2020 (Nucl. Mater. Energy). It is an assumption, not a fit.
+- A high-temperature annealing term is added to every trap, so that they are
+  gone at about 2000 K, following Zibrov et al. 2020 (Nucl. Mater. Energy).
+  Its values are an assumption, not a fit.
 - He3 and He4 are mobile, with a single trap of their own: the mono-vacancy
   (4.7 eV, DFT of Nguyen-Manh & Dudarev 2014, experiment 4.6 eV). They do not
   go in the hydrogen traps. No clustering.
-- Only the empty vacancies anneal: a vacancy that holds a helium atom stays
-  until the helium has left. The empty vacancies are therefore a species of
-  the FESTIM model, not a trap density known in advance.
+- The empty vacancies are a species of the FESTIM model, created by the
+  damage and removed by annealing reactions. Whether the vacancies that hold
+  helium also anneal is the difference between the two scenarios.
 - Trapped species use discontinuous (DG) elements, on a mesh refined down to
   1 nm at the surfaces.
 
 ## Results of the demo
 
-| 99 % released | `traps_anneal` | `traps_survive` |
-|---|---|---|
-| H, D, T | 1340 K, during the 1 K/s ramp | 1340 K, during the ramp |
-| He | 2200 K, during the ramp | 14 minutes into the hold at 2500 K (31 % out when the ramp ends) |
+At 0.1 dpa, 0.66 appm of He4 is produced and 0.41 appm stays in the sample
+(with 1.9 appm of H, 0.39 of D, 0.10 of T and 0.015 of He3).
 
-![TDS of the two scenarios](results/tds.png)
+| | `helium_stabilises` | `no_stabilisation` |
+|---|---|---|
+| H, D, T: peak, 99 % released | 1232 K, 1338 K | 1232 K, 1338 K |
+| He: peak, 99 % released | 2176 K, 2204 K | 2166 K, 2186 K |
+
+The two scenarios differ by 10 to 20 K. The helium is held back by the
+empty vacancies, which re-trap it, and comes out when they have annealed.
+Published helium TDS on implanted tungsten needed a hold at about 2500 K, so
+a hold is worth planning even though the model does not need it.
+
+![TDS](results/tds.png)
 
 ![Helium release](results/helium_release.png)
 
-![He4 profiles](results/He4_traps_anneal.gif)
+![He4 profiles](results/He4_helium_stabilises.gif)
 
 ## Known simplifications
 
@@ -82,8 +94,8 @@ which the trap model was not fitted for. The model is therefore run twice:
   numbers: damage rate, He diffusivity, He trap density and annealing,
   high-temperature annealing.
 - Helium release is limited by re-trapping, so it follows the density of
-  empty vacancies at high temperature. That density is the least certain
-  input of the model.
+  empty vacancies near 2000 K, which is set by the assumed high-temperature
+  annealing. A few appm of defects surviving above 2000 K would delay it.
 - No helium clustering or bubbles: if vacancies cluster around the helium
   during the ramp, release moves to higher temperature.
 - Uniform damage and gas production through the sample. Gas atoms that stop

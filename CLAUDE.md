@@ -25,10 +25,11 @@ the next one.
 | `01_irradiation_conditions.py` | Proton flux, irradiation time, gas production and the fraction that stops in the sample |
 | `02_festim_model.py` | The FESTIM simulation of one scenario: irradiation, rest, TDS ramp, TDS hold (about 5 minutes) |
 | `03_plot_irradiation.py` | Gas and trap build-up during the irradiation |
-| `04_plot_tds.py` | TDS spectra of the two scenarios, trap annealing, and when 99 % of each gas is released |
+| `04_plot_tds.py` | TDS spectra, trap annealing, helium release in the two scenarios, and when 99 % of each gas is released |
 | `05_make_gifs.py` | GIFs of the concentration profiles of one scenario |
 | `lmnt.mplstyle` | Matplotlib style shared by all the plots |
-| `report/report.tex` | Detailed report: model, assumptions, results (compiled to `report/report.pdf`) |
+| `report/report.tex` | Informal report for the team: model, assumptions, results (compiled to `report/report.pdf`) |
+| `slides/make_slides.py` | Builds the slide deck `slides/LMNT_helium_TDS.pptx` (needs `python-pptx`) |
 
 ## Running
 
@@ -37,18 +38,18 @@ conda env create -f environment.yml
 conda activate lmnt-modelling
 python 00_download_tendl.py
 python 01_irradiation_conditions.py
-python 02_festim_model.py traps_anneal
-python 02_festim_model.py traps_survive
+python 02_festim_model.py helium_stabilises
+python 02_festim_model.py no_stabilisation
 python 03_plot_irradiation.py
 python 04_plot_tds.py
-python 05_make_gifs.py traps_anneal
-python 05_make_gifs.py traps_survive
+python 05_make_gifs.py helium_stabilises
 ```
 
-The helium result depends on how the traps anneal above 1300 K, which is not
-known. Two scenarios are defined in `parameters.py` (`traps_anneal`, the
-default, and `traps_survive`) and every result is given for both. Never quote
-a helium release temperature without naming its scenario.
+All the traps are taken to anneal near 2000 K. What is less certain is
+whether a helium atom stabilises the vacancy it sits in. Two scenarios are
+defined in `parameters.py` (`helium_stabilises`, the default, and
+`no_stabilisation`) and the helium results are given for both. Never quote a
+helium release temperature without naming its scenario.
 
 There are no tests. To check a change, rerun the chain and look at:
 
@@ -88,12 +89,15 @@ FESTIM documentation examples:
   time-dependent density of an `F.ImplicitSpecies`.
 - **High-temperature annealing.** The paper's annealing was fitted up to
   800 K and leaves most traps in place at 2500 K. An extra Arrhenius term
-  (`high_temperature_annealing`) removes all traps near 2000 K in the
-  `traps_anneal` scenario, following Zibrov et al. 2020. It is an assumption.
+  (`high_temperature_annealing`) removes all traps near 2000 K, following
+  Zibrov et al. 2020. That the traps anneal is taken as established (the
+  owner's call); the values of the term are an assumption.
 - **Helium.** Mobile, with one trap: one helium atom in a mono-vacancy,
-  4.7 eV. Only empty vacancies anneal, so the empty vacancies are an explicit
-  species (`empty_vacancy`) with a creation source and annealing reactions.
-  This is why helium is not written like the hydrogen traps.
+  4.7 eV. The empty vacancies are an explicit species (`empty_vacancy`) with
+  a creation source and annealing reactions, because their density depends
+  on where the helium is. In the `helium_stabilises` scenario only the empty
+  vacancies anneal; in `no_stabilisation` a reaction also frees the helium
+  of a vacancy at the annealing rate. The two give helium peaks 10 K apart.
 - **Re-trapping controls release.** The traps hold hundreds of appm, the gas
   a few appm. Released gas is re-trapped many times, so the release
   temperature depends on the trap density as well as the detrapping energy.
@@ -120,10 +124,18 @@ Marked `PLACEHOLDER` or `ASSUMPTION` in `parameters.py`:
 Do not present a result that depends on these as established. Say which
 placeholder it rests on.
 
+## Writing and plots
+
+- The framing question is: how much helium is generated in the sample, how
+  can it be removed to measure it, and what does that look like on a TDS.
+- The report is informal, for the team: no abstract, short sentences, every
+  symbol explained where it first appears.
+- In every plot, check that no legend or label sits on a line.
+
 ## What not to commit
 
 - `results/profiles_*.npz` (large) and `data/tendl/` (downloaded) are ignored.
-- When the model or its results change, update `README.md` and
-  `report/report.tex` and recompile the report (any LaTeX engine; `tectonic
-  report.tex` works).
+- When the model or its results change, update `README.md`,
+  `report/report.tex` and `slides/make_slides.py`, then recompile the report
+  (any LaTeX engine; `tectonic report.tex` works) and rebuild the slides.
 - Facility slide decks are not part of this repository.
