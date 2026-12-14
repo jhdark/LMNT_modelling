@@ -91,15 +91,12 @@ def retained_fraction(particle_range, thickness):
 #   - a yield: number of particles emitted per reaction
 #   - an energy spectrum, for a list of proton energies
 
-energy_grid = np.linspace(0.25, params.proton_energy, num=120)  # MeV, for plots
 
 gas = {}
 for name, properties in params.gases.items():
     gas[name] = {
         # production cross section (mb) of natural tungsten, at the beam energy
         "cross_section": 0,
-        # same, as a function of proton energy, for the plot
-        "cross_section_curve": np.zeros_like(energy_grid),
         # emission spectrum at the beam energy: energies (MeV) and
         # cross sections (mb) of each energy bin, all isotopes together
         "emission_energies": [],
@@ -125,9 +122,6 @@ for isotope, abundance in params.w_abundances.items():
 
         cross_section = abundance * production_cross_section(params.proton_energy)
         gas[name]["cross_section"] += cross_section
-        gas[name]["cross_section_curve"] += abundance * np.array(
-            [production_cross_section(energy) for energy in energy_grid]
-        )
 
         # emission spectrum, for the tabulated proton energy closest to the
         # beam energy. It is a histogram: probability density (eV-1) in each
@@ -242,7 +236,14 @@ spectrum_bins = np.linspace(0, 40, num=41)  # MeV
 for name, values in gas.items():
     colour = params.gas_colours[name]
 
-    ax_xs.plot(energy_grid, values["cross_section_curve"], color=colour, label=name)
+    # bar of the cross section at the beam energy, with its value above
+    ax_xs.bar(name, values["cross_section"], color=colour)
+    ax_xs.text(
+        name,
+        values["cross_section"] * 1.3,
+        f"{values['cross_section']:.3g}",
+        horizontalalignment="center",
+    )
 
     ax_spectrum.hist(
         values["emission_energies"],
@@ -253,14 +254,11 @@ for name, values in gas.items():
         color=colour,
     )
 
-ax_xs.axvline(params.proton_energy, color="grey", linestyle="dotted")
 ax_xs.set_yscale("log")
-ax_xs.set_ylim(1e-3, 1e3)
-ax_xs.set_xlim(0, params.proton_energy)
-ax_xs.set_xlabel("Proton energy (MeV)")
+ax_xs.set_ylim(1e-1, 1e3)
+ax_xs.grid(False, axis="x")
 ax_xs.set_ylabel("Production cross section (mb)")
-ax_xs.set_title("p + natural W, TENDL-2025")
-ax_xs.legend()
+ax_xs.set_title(f"p + natural W at {params.proton_energy} MeV, TENDL-2025")
 
 ax_spectrum.set_yscale("log")
 ax_spectrum.set_ylim(1e-3, 1e2)
