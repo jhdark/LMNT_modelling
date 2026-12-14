@@ -1,0 +1,36 @@
+{
+    "damage_rate": 1.1574074074074074e-06,
+    "irradiation_time": 86400.0,
+    "gas": {
+        "H": {
+            "production_rate": 1.078318865360907e+19,
+            "retained_fraction": 0.126715503993267,
+            "source": 1.3663971848965517e+18,
+            "retained_concentration": 1.1805671677506207e+23
+        },
+        "D": {
+            "production_rate": 1.4711533871184696e+18,
+            "retained_fraction": 0.19213516376145975,
+            "source": 2.8266029695223334e+17,
+            "retained_concentration": 2.442184965667296e+22
+        },
+        "T": {
+            "production_rate": 2.4482350621150208e+17,
+            "retained_fraction": 0.29689219738816097,
+            "source": 7.268618873140693e+16,
+            "retained_concentration": 6.280086706393559e+21
+        },
+        "He3": {
+            "production_rate": 1.670127158254816e+16,
+            "retained_fraction": 0.6726659945625701,
+            "source": 1.1234377459534348e+16,
+            "retained_concentration": 9.706502125037676e+20
+        },
+        "He4": {
+            "production_rate": 4.850454463243175e+17,
+            "retained_fraction": 0.6133334462350125,
+            "source": 2.9749459517469344e+17,
+            "retained_concentration": 2.5703533023093515e+22
+        }
+    }
+}

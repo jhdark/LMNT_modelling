@@ -1,0 +1,20 @@
+# Conda environment for the LMNT tungsten TDS demo
+#
+#     conda env create -f environment.yml
+#     conda activate lmnt-modelling
+
+name: lmnt-modelling
+
+channels:
+  - conda-forge
+
+dependencies:
+  - python=3.12
+  - festim=2.2
+  - numpy
+  - scipy
+  - matplotlib
+  - pillow
+  - pip
+  - pip:
+      - endf  # reads the TENDL files (ENDF-6 format)
