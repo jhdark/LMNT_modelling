@@ -2,11 +2,16 @@
 Step 5: make a gif of the concentration profiles through the sample, for each
 gas, over the whole simulation (irradiation, rest, TDS ramp, TDS hold).
 
-    results/H_profiles.gif, D_profiles.gif, T_profiles.gif,
-    He3_profiles.gif, He4_profiles.gif
+The gifs are made for one of the two scenarios of parameters.py:
+
+    python 05_make_gifs.py helium_stabilises     (default)
+    python 05_make_gifs.py no_stabilisation
+
+    results/<gas>_<scenario>.gif
 """
 
 import json
+import sys
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -14,17 +19,17 @@ from matplotlib.animation import FuncAnimation, PillowWriter
 
 import parameters as params
 
+plt.style.use("lmnt.mplstyle")
+
+if len(sys.argv) > 1:
+    scenario = sys.argv[1]
+else:
+    scenario = "helium_stabilises"
+
 with open("results/irradiation_conditions.json") as f:
     irradiation = json.load(f)
 
-irradiation_end = irradiation["irradiation_time"]
-tds_start = irradiation_end + params.storage_time
-hold_start = (
-    tds_start
-    + (params.tds_max_temperature - params.storage_temperature) / params.tds_ramp_rate
-)
-
-profiles = np.load("results/profiles.npz")
+profiles = np.load(f"results/profiles_{scenario}.npz")
 
 # the mobile and trapped species do not have the same points (see step 2)
 x_mobile = profiles["x_mobile"] * 1e6  # microns
@@ -32,34 +37,55 @@ x_trapped = profiles["x_trapped"] * 1e6  # microns
 t = profiles["time"]
 T = profiles["temperature"]
 
-# one frame every 5 timesteps
-frames = range(0, len(t), 5)
+# ----------------------------------------------------------------------------
+# The four phases of the simulation
+# ----------------------------------------------------------------------------
 
-
+irradiation_end = irradiation["irradiation_time"]
+tds_start = irradiation_end + params.storage_time
+hold_start = (
+    tds_start
+    + (params.tds_max_temperature - params.storage_temperature) / params.tds_ramp_rate
+)
 final_time = t[-1]
 
-# the four phases of the simulation: name, start (s), end (s), colour
+# name, start (s), end (s)
 phases = [
-    ("Irradiation", 0, irradiation_end, "tab:red"),
-    ("Rest", irradiation_end, tds_start, "tab:grey"),
-    ("TDS ramp", tds_start, hold_start, "tab:purple"),
-    ("TDS hold", hold_start, final_time, "tab:orange"),
+    ("Irradiation", 0, irradiation_end),
+    ("Rest", irradiation_end, tds_start),
+    ("TDS ramp", tds_start, hold_start),
+    ("TDS hold", hold_start, final_time),
 ]
 
 
 def current_phase(time):
-    """Returns the number, name and colour of the phase at a given time"""
-    for number, (name, start, end, colour) in enumerate(phases):
+    """Returns the number of the phase at a given time"""
+    for number, (name, start, end) in enumerate(phases):
         if time <= end:
-            return number, name, colour
+            return number
 
 
 def timeline_position(time):
     """Position of a time on the timeline, where each phase has a width of 1
     whatever its duration (the irradiation is much longer than the TDS)"""
-    number, name, colour = current_phase(time)
-    start, end = phases[number][1], phases[number][2]
+    number = current_phase(time)
+    name, start, end = phases[number]
     return number + (time - start) / (end - start)
+
+
+# ----------------------------------------------------------------------------
+# Frames: the timesteps are short in the TDS ramp and long in the other
+# phases, so the same number of frames is taken in each phase
+# ----------------------------------------------------------------------------
+
+frames_per_phase = 50
+
+frames = []
+for name, start, end in phases:
+    frame_times = np.linspace(start, end, num=frames_per_phase, endpoint=False)
+    for frame_time in frame_times:
+        frames.append(np.argmin(np.abs(t - frame_time)))
+frames.append(len(t) - 1)
 
 
 def make_gif(filename, gas_name, mobile, trapped):
@@ -68,31 +94,40 @@ def make_gif(filename, gas_name, mobile, trapped):
 
     Args:
         filename: where to save the gif
-        gas_name: name of the gas, for the title
+        gas_name: name of the gas, for the titles
         mobile: array (time, x) of the mobile concentration
         trapped: dictionary {label: array (time, x)} of trapped concentrations
     """
-    fig = plt.figure(figsize=(10, 5.5))
-    grid = fig.add_gridspec(nrows=2, ncols=2, height_ratios=[1, 10])
+    fig = plt.figure(figsize=(10, 5.8), dpi=110)
+    grid = fig.add_gridspec(nrows=2, ncols=2, height_ratios=[1, 9])
     ax_timeline = fig.add_subplot(grid[0, :])
     ax_mobile = fig.add_subplot(grid[1, 0])
     ax_trapped = fig.add_subplot(grid[1, 1])
 
-    # timeline: one coloured block per phase, and a marker for the current time
-    for number, (name, start, end, colour) in enumerate(phases):
+    # timeline: one block per phase, filled as the time goes by
+    for number, (name, start, end) in enumerate(phases):
         duration = (end - start) / 3600
-        ax_timeline.axvspan(number, number + 1, color=colour, alpha=0.3)
+        ax_timeline.barh(0, width=0.98, left=number + 0.01, color="#f0f0f4")
         ax_timeline.text(
-            number + 0.5, 0.5, f"{name} ({duration:.1f} h)", ha="center", va="center"
+            number + 0.5,
+            0,
+            f"{name} ({duration:.1f} h)",
+            ha="center",
+            va="center",
+            zorder=3,
         )
-    time_marker = ax_timeline.axvline(0, color="black", linewidth=3)
+    (progress,) = ax_timeline.barh(0, width=0, left=0, color="#f7b000", alpha=0.6)
     ax_timeline.set_xlim(0, len(phases))
-    ax_timeline.set_ylim(0, 1)
-    ax_timeline.set_xticks([])
-    ax_timeline.set_yticks([])
+    ax_timeline.axis("off")
+
+    # current time and temperature
+    clock = ax_timeline.set_title("", loc="right", fontweight="bold")
+    ax_timeline.set_title(params.scenarios[scenario]["label"], loc="left")
 
     # mobile concentration
-    (mobile_line,) = ax_mobile.plot(x_mobile, mobile[0])
+    (mobile_line,) = ax_mobile.plot(
+        x_mobile, mobile[0], color=params.gas_colours[gas_name]
+    )
     ax_mobile.set_title(f"Mobile {gas_name}")
     ax_mobile.set_ylabel("Concentration (m$^{-3}$)")
     ax_mobile.set_yscale("log")
@@ -107,31 +142,27 @@ def make_gif(filename, gas_name, mobile, trapped):
     ax_trapped.set_title(f"Trapped {gas_name}")
     ax_trapped.set_yscale("log")
     ax_trapped.set_ylim(max_trapped * 1e-4, max_trapped * 3)
-    ax_trapped.legend(loc="lower center", ncols=3)
+    # legend under the plots, so that it never covers a profile
+    fig.legend(loc="outside lower right", ncols=5)
 
     for ax in [ax_mobile, ax_trapped]:
         ax.set_xlabel("Depth (µm)")
         ax.set_xlim(x_mobile[0], x_mobile[-1])
-        ax.spines[["top", "right"]].set_visible(False)
-
-    # label with the current phase and temperature, in the colour of the phase
-    phase_label = fig.text(0.5, 0.02, "", ha="center", fontsize=13, weight="bold")
-    fig.tight_layout(rect=(0, 0.06, 1, 1))
 
     def update(i):
         mobile_line.set_ydata(mobile[i])
         for label, values in trapped.items():
             trapped_lines[label].set_ydata(values[i])
 
-        position = timeline_position(t[i])
-        time_marker.set_xdata([position, position])
+        progress.set_width(timeline_position(t[i]))
+        clock.set_text(f"t = {t[i] / 3600:.2f} h     T = {T[i]:.0f} K")
 
-        number, name, colour = current_phase(t[i])
-        phase_label.set_text(f"{name}:  t = {t[i] / 3600:.2f} h,  T = {T[i]:.0f} K")
-        phase_label.set_color(colour)
+    # the layout is computed once, then frozen: much faster to render
+    fig.canvas.draw()
+    fig.set_layout_engine("none")
 
     animation = FuncAnimation(fig, update, frames=frames)
-    animation.save(filename, writer=PillowWriter(fps=12))
+    animation.save(filename, writer=PillowWriter(fps=15), dpi=110)
     plt.close(fig)
     print(f"saved {filename}")
 
@@ -139,11 +170,13 @@ def make_gif(filename, gas_name, mobile, trapped):
 # H, D and T are trapped in the five damage-induced traps
 for gas_name in ["H", "D", "T"]:
     make_gif(
-        filename=f"results/{gas_name}_profiles.gif",
+        filename=f"results/{gas_name}_{scenario}.gif",
         gas_name=gas_name,
         mobile=profiles[gas_name],
         trapped={
-            trap["name"]: profiles[f"{gas_name}_trapped_{trap['name']}"]
+            f"{trap['name']} ({trap['E_p']} eV)": profiles[
+                f"{gas_name}_trapped_{trap['name']}"
+            ]
             for trap in params.hydrogen_traps
         },
     )
@@ -151,11 +184,12 @@ for gas_name in ["H", "D", "T"]:
 # He3 and He4 have a single trap, the vacancies
 for gas_name in ["He3", "He4"]:
     make_gif(
-        filename=f"results/{gas_name}_profiles.gif",
+        filename=f"results/{gas_name}_{scenario}.gif",
         gas_name=gas_name,
         mobile=profiles[gas_name],
         trapped={
-            trap["name"]: profiles[f"{gas_name}_trapped_{trap['name']}"]
-            for trap in [params.helium_trap]
+            f"vacancy ({params.helium_trap['E_p']} eV)": profiles[
+                f"{gas_name}_trapped_vacancy"
+            ]
         },
     )
