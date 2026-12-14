@@ -115,7 +115,7 @@ for isotope, abundance in params.w_abundances.items():
 
     for name, properties in params.gases.items():
         # the first product with the right identifier is the emitted particle
-        product = [p for p in products if p["ZAP"] == properties["ZAP"]][0]
+        product = next(p for p in products if p["ZAP"] == properties["ZAP"])
         particle_yield = product["y_i"]
 
         # production cross section = reaction cross section x yield (mb)
@@ -207,13 +207,17 @@ print(f"Proton range:       {proton_range * 1e3:.2f} mm in tungsten")
 print(f"Proton energy loss: {energy_loss:.1f} of {params.proton_energy} MeV")
 print(f"Beam heating:       {heat_load:.0f} W cm-2")
 print(f"Damage rate:        {params.damage_rate:.2f} dpa day-1")
-print(f"Irradiation time:   {irradiation_time / 3600:.1f} h to {params.target_damage} dpa")
+print(
+    f"Irradiation time:   {irradiation_time / 3600:.1f} h to {params.target_damage} dpa"
+)
 print()
 print("      cross     per     mean      retained   produced   in sample")
 print("      section   dpa     energy    fraction")
 print("      (mb)      (appm)  (MeV)                (appm)     (appm)")
 for name, values in gas.items():
-    produced = values["production_rate"] * irradiation_time / params.w_atom_density * 1e6
+    produced = (
+        values["production_rate"] * irradiation_time / params.w_atom_density * 1e6
+    )
     in_sample = values["retained_concentration"] / params.w_atom_density * 1e6
     print(
         f"{name:>4}  {values['cross_section']:7.2f}  {values['appm_per_dpa']:7.2f}  "
@@ -229,19 +233,24 @@ for name, appm_per_dpa in params.slide_gas_production.items():
 # Plot the cross sections and the emission spectra
 # ----------------------------------------------------------------------------
 
+plt.style.use("lmnt.mplstyle")
+
 fig, (ax_xs, ax_spectrum) = plt.subplots(ncols=2, figsize=(11, 4.5))
 
 spectrum_bins = np.linspace(0, 40, num=41)  # MeV
 
 for name, values in gas.items():
-    ax_xs.plot(energy_grid, values["cross_section_curve"], label=name)
+    colour = params.gas_colours[name]
+
+    ax_xs.plot(energy_grid, values["cross_section_curve"], color=colour, label=name)
 
     ax_spectrum.hist(
         values["emission_energies"],
         bins=spectrum_bins,
         weights=values["emission_cross_sections"],
         histtype="step",
-        label=name,
+        linewidth=2,
+        color=colour,
     )
 
 ax_xs.axvline(params.proton_energy, color="grey", linestyle="dotted")
@@ -260,12 +269,7 @@ ax_spectrum.set_xlabel("Energy of the emitted particle (MeV)")
 ax_spectrum.set_ylabel("Production cross section (mb MeV$^{-1}$)")
 ax_spectrum.set_title(f"Emission spectra for {params.proton_energy} MeV protons")
 
-for ax in [ax_xs, ax_spectrum]:
-    ax.grid(alpha=0.3)
-    ax.spines[["top", "right"]].set_visible(False)
-
-plt.tight_layout()
-plt.savefig("results/gas_production.png", dpi=200)
+plt.savefig("results/gas_production.png")
 
 # ----------------------------------------------------------------------------
 # Save the inputs of the FESTIM model

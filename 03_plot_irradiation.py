@@ -19,20 +19,17 @@ with open("results/irradiation_conditions.json") as f:
 damage_rate = irradiation["damage_rate"]  # dpa s-1
 irradiation_end = irradiation["irradiation_time"]  # s
 
-data = np.genfromtxt("results/derived_quantities.csv", delimiter=",", names=True)
+# the irradiation is the same in the two scenarios
+data = np.genfromtxt(
+    "results/derived_quantities_traps_anneal.csv", delimiter=",", names=True
+)
 
 # only keep the irradiation part of the simulation
 during_irradiation = data["time"] <= irradiation_end
 t = data["time"][during_irradiation]
 t_hours = t / 3600
 
-colours = {
-    "H": "tab:blue",
-    "D": "tab:orange",
-    "T": "tab:green",
-    "He3": "tab:red",
-    "He4": "tab:purple",
-}
+plt.style.use("lmnt.mplstyle")
 
 fig, (ax_gas, ax_traps) = plt.subplots(nrows=2, sharex=True, figsize=(7, 8))
 
@@ -43,7 +40,7 @@ fig, (ax_gas, ax_traps) = plt.subplots(nrows=2, sharex=True, figsize=(7, 8))
 # conversion from an inventory (m-2) to a concentration in the sample (appm)
 to_appm = 1e6 / (params.sample_thickness * params.w_atom_density)
 
-for name, colour in colours.items():
+for name, colour in params.gas_colours.items():
     # produced by the beam (atoms m-3 s-1 -> appm)
     production_rate = irradiation["gas"][name]["production_rate"]
     produced = production_rate * t / params.w_atom_density * 1e6
@@ -57,7 +54,7 @@ for name, colour in colours.items():
 ax_gas.set_yscale("log")
 ax_gas.set_ylim(1e-4, 1e2)
 ax_gas.set_ylabel("Gas concentration (appm)")
-ax_gas.set_title("dashed: produced by the beam, solid: held in the sample")
+ax_gas.set_title("Dashed: produced by the beam. Solid: held in the sample")
 ax_gas.legend(ncols=5, loc="lower right")
 
 # ----------------------------------------------------------------------------
@@ -77,6 +74,7 @@ ax_traps.set_ylabel("Trap density (appm)")
 ax_traps.set_xlabel("Irradiation time (h)")
 ax_traps.set_xlim(0, irradiation_end / 3600)
 ax_traps.set_ylim(bottom=0)
+ax_traps.set_title("Damage-induced traps")
 ax_traps.legend()
 
 # second x axis showing the damage
@@ -89,10 +87,5 @@ ax_damage = ax_gas.secondary_xaxis(
 )
 ax_damage.set_xlabel("Damage (dpa)")
 
-for ax in [ax_gas, ax_traps]:
-    ax.spines[["right"]].set_visible(False)
-    ax.grid(alpha=0.3)
-
-plt.tight_layout()
-plt.savefig("results/irradiation.png", dpi=200)
+plt.savefig("results/irradiation.png")
 plt.show()

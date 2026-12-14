@@ -1,0 +1,29 @@
+# Matplotlib style of the plots and gifs: FESTIM colours, no boxes, light grid
+
+font.size: 11
+text.color: 1c1c26
+
+axes.edgecolor: 5e5e6e
+axes.labelcolor: 1c1c26
+axes.spines.top: False
+axes.spines.right: False
+axes.titlelocation: left
+axes.titlesize: 12
+axes.titleweight: bold
+axes.grid: True
+axes.axisbelow: True
+axes.prop_cycle: cycler('color', ['1a4848', 'F46036', 'c98f00', '56b4e9', 'b0307a', '808090'])
+
+grid.color: d5d5dc
+grid.linewidth: 0.6
+
+xtick.color: 5e5e6e
+ytick.color: 5e5e6e
+
+lines.linewidth: 2
+
+legend.frameon: False
+
+figure.constrained_layout.use: True
+savefig.dpi: 200
+savefig.facecolor: white
