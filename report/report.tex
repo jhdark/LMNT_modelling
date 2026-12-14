@@ -8,129 +8,115 @@
 
 \graphicspath{{../results/}}
 
-\title{Thermal desorption of hydrogen isotopes and helium from
-proton-irradiated tungsten at LMNT: a FESTIM model}
+\title{Helium in proton-irradiated tungsten at LMNT:\\
+how much do we make, and how do we get it out?}
 \author{James Dark}
 \date{14 December 2026}
 
 \begin{document}
 \maketitle
 
-\begin{abstract}
-A tungsten sample irradiated by the 30~MeV proton beam of LMNT contains
-hydrogen isotopes and helium produced by nuclear reactions, held in the
-defects created by the same beam. This report describes a FESTIM model of
-the irradiation and of the thermal desorption (TDS) that follows, and uses
-it to estimate the temperature needed to release all the gas. Hydrogen,
-deuterium and tritium are 99~\% released at 1340~K in a 1~K/s ramp. Helium
-depends on how the vacancies anneal at high temperature. If the empty
-vacancies anneal near 2000~K, helium is 99~\% released at 2200~K during
-the ramp. If they survive, 31~\% is released when the ramp reaches 2500~K,
-and 99~\% after a further 14~minutes at 2500~K. The model is a
-demonstration of the method: several inputs are placeholders, listed in
-section~\ref{sec:assumptions}.
-\end{abstract}
+\section{What we want to know}
 
-\section{The question}
+A tungsten sample goes in the 30~MeV proton beam at LMNT. Nuclear reactions
+in the tungsten make helium, and hydrogen isotopes along with it. Afterwards
+the sample goes in a thermal desorption (TDS) system: we heat it up and
+measure the gas that comes out, to confirm how much was made.
 
-The sample is a 100~$\mu$m thick tungsten single crystal, taken as free of
-defects before irradiation. It is irradiated at room temperature by 30~MeV
-protons, at a current density of 100~$\mu$A\,cm$^{-2}$, up to a damage of
-0.1~dpa. It is then moved to a TDS system, where it is heated and the gases
-leaving it are measured.
-
-The question is how hot the TDS has to go to release all the hydrogen
-isotopes and all the helium, so that the measurement gives the total amount
-produced in the sample. The target of the TDS system is 2500~K.
-
-\section{Overview of the model}
-
-The model has four steps. Each is one short script in the repository
-\url{https://github.com/jhdark/LMNT_modelling}, and all inputs are in one
-file, \texttt{parameters.py}.
-
+Three questions:
 \begin{enumerate}
-\item \textbf{Beam.} The proton flux, the time needed to reach 0.1~dpa and
-the energy lost in the sample.
-\item \textbf{Gas production.} The production rate of H, D, T, $^3$He and
-$^4$He from TENDL-2025 cross sections, and the fraction of each that stops
-in the sample.
-\item \textbf{Traps.} The density of the traps created by the damage, from
-the trap model of Dark et al.~\cite{dark2024}, and one vacancy trap for
-helium.
-\item \textbf{Transport.} One FESTIM~\cite{festim} simulation of the
-irradiation, a rest period, the temperature ramp and a hold at the maximum
-temperature.
+\item How much helium do we make in the sample?
+\item How do we get all of it out, so that we can measure it?
+\item What will that look like on a TDS?
 \end{enumerate}
 
-\section{Beam and gas production}
+This note answers them with a FESTIM model. It is a first pass meant to show
+the method: some inputs are rough, and section~\ref{sec:shaky} says which.
 
-\subsection{Beam}
+\subsection*{Short answers}
 
-A current density of 100~$\mu$A\,cm$^{-2}$ is a flux of
-$6.2\times10^{18}$~protons\,m$^{-2}$\,s$^{-1}$. The range of a 30~MeV proton
-in tungsten is about 1~mm, ten times the sample thickness. The beam
-therefore passes through the sample: it loses 1.7 of its 30~MeV, which is a
-heat load of about 170~W\,cm$^{-2}$, and the protons of the beam are not
-implanted. The damage and the gas production are taken as uniform through
-the thickness.
+\begin{itemize}
+\item \textbf{How much.} About 0.7~appm of helium is produced at 0.1~dpa,
+and about 0.4~appm stays in the sample. The rest is emitted fast enough to
+fly out of the foil.
+\item \textbf{How to get it out.} Heat to 2500~K. Helium sits in vacancies
+and is held there until the empty vacancies around it have annealed, near
+2000~K. In the model 99~\% of it is out at 2200~K. Whether or not the helium
+stabilises the vacancy it sits in changes this by less than 20~K. Published
+helium TDS on implanted tungsten needed a hold at the top temperature, so
+plan one of about 30~minutes as margin.
+\item \textbf{What it looks like.} Two well-separated features: hydrogen,
+deuterium and tritium come out together in a broad peak around 1230~K and
+are gone by 1340~K; helium comes out in a sharp peak near 2180~K.
+\end{itemize}
 
-The damage rate is \emph{assumed} to be 0.1~dpa per day, so the irradiation
-lasts 24~hours. This is the main placeholder of the model: it should be
-replaced by a calculation with the displacement cross section of 30~MeV
-protons on tungsten.
+The setup we model: a 100~$\mu$m thick tungsten single crystal with no
+defects to start with, 30~MeV protons at 100~$\mu$A\,cm$^{-2}$, room
+temperature, up to 0.1~dpa (displacements per atom). Then one hour of rest
+and a TDS ramp at 1~K\,s$^{-1}$ to 2500~K. The scripts are at
+\url{https://github.com/jhdark/LMNT_modelling}, with every input in
+\texttt{parameters.py}.
 
-\subsection{Production rates}
+\section{How much helium do we make?}
 
-The only source of gas is transmutation: nuclear reactions between the beam
-protons and the tungsten nuclei emit protons, deuterons, tritons, $^3$He and
-$^4$He. The production rate of a gas is
+\subsection{The beam goes straight through}
+
+100~$\mu$A\,cm$^{-2}$ is $6.2\times10^{18}$ protons per m$^2$ per second.
+A 30~MeV proton travels about 1~mm in tungsten, ten times the thickness of
+the sample. So the beam passes through, losing only 1.7 of its 30~MeV on
+the way (about 170~W\,cm$^{-2}$ of heating). Two consequences:
+\begin{itemize}
+\item the beam protons are not implanted in the sample;
+\item damage and gas production are the same at every depth.
+\end{itemize}
+
+We \emph{assume} a damage rate of 0.1~dpa per day, so reaching 0.1~dpa takes
+24~hours. This is the roughest number in the whole model, and the amount of
+gas scales directly with it.
+
+\subsection{Gas comes from nuclear reactions}
+
+When a proton hits a tungsten nucleus, the nucleus can emit light particles:
+protons (H), deuterons (D), tritons (T), $^3$He and $^4$He. The production
+rate of each is
 \begin{equation}
-S = \phi \, \sigma \, N_\mathrm{W}
+\text{production rate} = \phi \times \sigma \times N
 \end{equation}
-where $\phi$ is the proton flux, $N_\mathrm{W}$ the atomic density of
-tungsten and $\sigma$ the production cross section. The cross sections are
-read from the TENDL-2025 proton files~\cite{tendl} of the five stable
-tungsten isotopes and weighted by natural abundance
+where $\phi$ is the proton flux (protons per m$^2$ per second), $\sigma$ is
+the production cross section of that particle (an area, in millibarn; 1~mb
+$=10^{-31}$~m$^2$), and $N$ is the number of tungsten atoms per m$^3$
+($6.3\times10^{28}$). The cross sections come from the TENDL-2025 nuclear
+data library, for the five natural isotopes of tungsten
 (figure~\ref{fig:production}, left).
 
 \begin{figure}[ht]
 \centering
 \includegraphics[width=\textwidth]{gas_production.png}
-\caption{Production cross sections for protons on natural tungsten (left)
-and energy spectra of the emitted particles for 30~MeV protons (right),
-from TENDL-2025.}
+\caption{Left: production cross sections for protons on natural tungsten.
+Right: energy of the particles emitted when the proton has 30~MeV. Both from
+TENDL-2025.}
 \label{fig:production}
 \end{figure}
 
-\subsection{Fraction that stops in the sample}
+\subsection{Most of it flies out of the foil}
 
-The particles are emitted with 15 to 25~MeV on average
-(figure~\ref{fig:production}, right). Their range in tungsten is longer than
-the sample for most of them, so most of the gas leaves the sample as it is
-produced. For a particle of range $R$ born at a uniform depth in a slab of
-thickness $L$ and emitted in a random direction, the probability to stop in
-the slab is
-\begin{equation}
-f(R) =
-\begin{cases}
-1 - R / (2L) & R < L \\
-L / (2R) & R \ge L
-\end{cases}
-\end{equation}
-The retained fraction is the average of $f$ over the TENDL emission
-spectrum, with the range computed from the Bethe stopping power. The gas
-atoms that stop are assumed to stop where they were born.
+The particles are born fast, with 15 to 25~MeV on average
+(figure~\ref{fig:production}, right). At these energies most of them travel
+further than 100~$\mu$m, so they leave the sample straight away. Only the
+slow ones stop inside.
 
-Table~\ref{tab:gas} gives the result. About 2.8~appm of gas is left in the
-sample at the end of the irradiation, two thirds of it hydrogen.
+For each gas we take the TENDL energy spectrum, work out how far a particle
+of each energy travels in tungsten, and count the fraction that stops in the
+foil, assuming particles are born at a random depth and fly off in a random
+direction. Helium is doubly charged and stops much more easily than
+hydrogen, so more of it stays.
 
 \begin{table}[ht]
 \centering
 \begin{tabular}{lrrrr}
 \toprule
-Gas & Cross section & Produced & Stops in & In the sample \\
- & at 30~MeV (mb) & (appm) & the sample & (appm) \\
+Gas & Cross section & Produced & Fraction that & Left in the \\
+ & at 30~MeV (mb) & (appm) & stops in the foil & sample (appm) \\
 \midrule
 H & 273 & 14.7 & 13~\% & 1.87 \\
 D & 37 & 2.0 & 19~\% & 0.39 \\
@@ -139,488 +125,459 @@ $^3$He & 0.42 & 0.023 & 67~\% & 0.015 \\
 $^4$He & 12 & 0.66 & 61~\% & 0.41 \\
 \bottomrule
 \end{tabular}
-\caption{Gas produced at 0.1~dpa, for a damage rate of 0.1~dpa per day. The
-amounts scale with the irradiation time, so with the assumed damage rate.}
+\caption{Gas produced at 0.1~dpa (24~hours at the assumed damage rate). An
+appm is one atom per million tungsten atoms.}
 \label{tab:gas}
 \end{table}
 
-\section{Transport and trapping}
+So the answer to the first question: \textbf{about 0.4~appm of helium in the
+sample}, almost all $^4$He, next to about 2.4~appm of hydrogen isotopes. For
+a 1~cm$^2$ foil that is $2.7\times10^{14}$ helium atoms. This is what the TDS
+has to find. Note that it only measures the helium that stopped in the foil,
+not everything that was produced.
 
-FESTIM solves the macroscopic rate equations of McNabb and Foster in one
-dimension, through the thickness of the sample. For each gas, the mobile
-concentration $c_\mathrm{m}$ follows
+\section{Where does the gas sit?}
+
+Hydrogen and helium move very quickly through perfect tungsten, even at room
+temperature. On their own they would leave a 100~$\mu$m foil in minutes. They
+stay because the beam also creates defects, and the gas gets stuck in them.
+These are the ``traps''.
+
+\subsection{The trap model}
+
+We use the damage trap model we published in 2024 (\emph{Nucl. Fusion}
+\textbf{64}, 086026). It follows the density $n$ of each type of trap
+(traps per m$^3$) in time:
 \begin{equation}
-\frac{\partial c_\mathrm{m}}{\partial t} =
-\nabla \cdot \left( D \nabla c_\mathrm{m} \right) + S
-- \sum_i \frac{\partial c_{\mathrm{t},i}}{\partial t}
-\end{equation}
-and the concentration trapped in trap $i$ follows
-\begin{equation}
-\frac{\partial c_{\mathrm{t},i}}{\partial t} =
-k \, c_\mathrm{m} \left( n_i - \textstyle\sum c_{\mathrm{t},i} \right)
-- p_i \, c_{\mathrm{t},i}
-\label{eq:trapping}
-\end{equation}
-where $n_i$ is the density of trap $i$ and the sum runs over the gases that
-share it. The coefficients are Arrhenius laws:
-\begin{equation}
-D = D_0 \, e^{-E_D / k_\mathrm{B} T}, \qquad
-k = \frac{D}{6 \lambda^2 N_\mathrm{W}}, \qquad
-p_i = \nu \, e^{-E_{p,i} / k_\mathrm{B} T}
-\end{equation}
-with $\lambda = 1.1\times10^{-10}$~m and $\nu = 10^{13}$~s$^{-1}$. Trapping
-is limited by diffusion; detrapping needs the detrapping energy $E_{p,i}$,
-which is the property that a TDS measures.
-
-The diffusivity of hydrogen is that of Holzner et al.~\cite{holzner2020}
-($D_0 = 2.06\times10^{-7}$~m$^2$\,s$^{-1}$, $E_D = 0.28$~eV), divided by
-$\sqrt{2}$ for deuterium and $\sqrt{3}$ for tritium. For helium,
-$D_0 = 2.95\times10^{-8}$~m$^2$\,s$^{-1}$ and $E_D = 0.13$~eV. Both surfaces
-are in vacuum, with a zero mobile concentration.
-
-\section{Traps for hydrogen: the damage-induced trap model}
-\label{sec:traps}
-
-\subsection{The model}
-
-The sample has no traps before irradiation. The traps are created by the
-displacement damage, and removed by annealing when the temperature rises.
-The model of Dark et al.~\cite{dark2024} describes the density of each trap
-by
-\begin{equation}
-\frac{\partial n_i}{\partial t} =
-\Phi \, K_i \left( 1 - \frac{n_i}{n_{\mathrm{max},i}} \right)
-- A_i \, n_i,
-\qquad
-A_i = A_{0,i} \, e^{-E_{A,i} / k_\mathrm{B} T}
+\frac{dn}{dt} =
+\underbrace{\Phi \, K \left( 1 - \frac{n}{n_\mathrm{max}} \right)}_{\text{creation by damage}}
+\;-\;
+\underbrace{A \, n}_{\text{annealing}}
 \label{eq:traps}
 \end{equation}
-where $\Phi$ is the damage rate (dpa\,s$^{-1}$), $K_i$ the number of traps
-created per dpa, $n_{\mathrm{max},i}$ the density at which the trap
-saturates, and $A_i$ the annealing rate.
-
-\subsection{How the parameters were obtained}
-
-The parameters come from two sets of TDS measurements on tungsten damaged
-by 20~MeV tungsten ions, which create displacement damage without
-transmutation~\cite{dark2024}.
-
-\textbf{Trap energies and creation.} Recrystallised polycrystalline
-tungsten samples were damaged at 800~K to seven doses between 0.001 and
-2.5~dpa, loaded with deuterium at 370~K, and measured by TDS at
-0.05~K\,s$^{-1}$~\cite{schwarz2023}. All the spectra were fitted with
-FESTIM under the constraint of one common set of detrapping energies. Five
-damage-induced traps were needed. The density of each trap against dose
-was then fitted with equation~\eqref{eq:traps}, which gives $K_i$ and
-$n_{\mathrm{max},i}$.
-
-\textbf{Annealing.} Samples damaged to the same dose were annealed for two
-hours at temperatures between 400 and 800~K before
-TDS~\cite{pecovnik2020}. The measured decrease of the density of three
-types of defect with annealing temperature gives $A_0$ and $E_A$.
-
-\subsection{The traps and the defects behind them}
-
-Table~\ref{tab:traps} lists the five traps. The defects are assigned by
-comparing the detrapping energies with atomistic calculations (see the
-references in~\cite{dark2024}):
-
 \begin{itemize}
-\item \textbf{D1 and D2: mono-vacancies.} Calculated detrapping energies of
-hydrogen from a single vacancy are 1.0 to 1.4~eV, depending on how many
-hydrogen atoms it holds. This is defect type~I of the annealing
-measurements.
-\item \textbf{D3 and D4: small vacancy clusters.} Clusters of up to about
-20 vacancies give 1.6 to 1.9~eV. This is defect type~II.
-\item \textbf{D5: large vacancy clusters or voids.} Their inner surface
-behaves like a free surface, with a barrier of about 2.0~eV to go back to
-the bulk. This is defect type~III, which did not anneal up to 800~K.
+\item $\Phi$ is the damage rate, in dpa per second.
+\item $K$ is how many traps are created per dpa.
+\item $n_\mathrm{max}$ is the density at which that type of trap saturates:
+past a certain dose, more damage does not make more traps.
+\item $A$ is the annealing rate, in s$^{-1}$: the fraction of the traps that
+heal per second. It grows with temperature as
+$A = A_0 \exp(-E_A / k_\mathrm{B} T)$, where $A_0$ is a constant, $E_A$ an
+activation energy, $k_\mathrm{B}$ the Boltzmann constant and $T$ the
+temperature.
 \end{itemize}
 
-Self-interstitial clusters and dislocation loops are also created, but
-their calculated detrapping energies are below 0.95~eV. They did not hold
-deuterium in the experiments, and are not in the model.
+\subsection{Where its numbers come from}
+
+Both sets of numbers come from TDS measurements on tungsten damaged with
+20~MeV tungsten ions, which damage the lattice without making any gas.
+
+\textbf{Creation ($K$, $n_\mathrm{max}$) and trap energies.} Samples were
+damaged at 800~K to seven doses from 0.001 to 2.5~dpa, filled with deuterium
+at 370~K, and measured by TDS (T.~Schwarz-Selinger, IPP). We fitted all the
+spectra together with FESTIM, forcing them to share the same set of traps.
+Five traps were needed. How the amount of each trap grows with dose gives
+$K$ and $n_\mathrm{max}$.
+
+\textbf{Annealing ($A_0$, $E_A$).} Samples with the same damage were held for
+two hours at 400 to 800~K before TDS (Pe\v{c}ovnik et al., \emph{Nucl.
+Fusion} 2020). How much of each defect is left gives the annealing rate.
+
+\subsection{The five traps and what they are}
+
+Each trap has a detrapping energy $E_p$: the energy a hydrogen atom needs to
+escape from it. The higher it is, the hotter the sample must be before the
+trap lets go. Comparing these energies with atomistic calculations tells us
+which defect each trap is (table~\ref{tab:traps}).
 
 \begin{table}[ht]
 \centering
-\begin{tabular}{lcccccl}
+\begin{tabular}{lcccl}
 \toprule
-Trap & $E_p$ & $K$ & $n_\mathrm{max}$ & $A_0$ & $E_A$ & Defect \\
- & (eV) & (m$^{-3}$\,dpa$^{-1}$) & (m$^{-3}$) & (s$^{-1}$) & (eV) & \\
+Trap & $E_p$ (eV) & Amount at 0.1~dpa & Anneals below & Defect \\
+ & & (appm) & 800~K? & \\
 \midrule
-D1 & 1.15 & $9.0\times10^{26}$ & $6.9\times10^{25}$ & $6.18\times10^{-3}$ & 0.24 & mono-vacancy \\
-D2 & 1.35 & $4.2\times10^{26}$ & $7.0\times10^{25}$ & $6.18\times10^{-3}$ & 0.24 & mono-vacancy \\
-D3 & 1.65 & $2.5\times10^{26}$ & $6.0\times10^{25}$ & $6.18\times10^{-3}$ & 0.30 & vacancy cluster \\
-D4 & 1.85 & $5.0\times10^{26}$ & $4.7\times10^{25}$ & $6.18\times10^{-3}$ & 0.30 & vacancy cluster \\
-D5 & 2.05 & $1.0\times10^{26}$ & $2.0\times10^{25}$ & 0 & -- & large cluster, void \\
+D1 & 1.15 & 780 & yes & single vacancy \\
+D2 & 1.35 & 490 & yes & single vacancy \\
+D3 & 1.65 & 320 & yes, less & small vacancy cluster (up to $\sim$20) \\
+D4 & 1.85 & 480 & yes, less & small vacancy cluster \\
+D5 & 2.05 & 125 & no & large vacancy cluster or void \\
 \bottomrule
 \end{tabular}
-\caption{The five damage-induced traps~\cite{dark2024}.}
+\caption{The five hydrogen traps of the model, and how much of each the
+model gives after our irradiation.}
 \label{tab:traps}
 \end{table}
 
-The intrinsic trap of~\cite{dark2024} (1.04~eV), which belongs to the
-polycrystalline samples of that study, is left out for a defect-free single
-crystal. H, D and T share the five traps and compete for them.
+A single vacancy shows up as two traps because the energy to remove a
+hydrogen atom depends on how many others share the vacancy. The beam also
+makes interstitial clusters and dislocation loops, but these hold hydrogen
+too weakly (below 0.95~eV) to matter, and are not in the model. The paper
+also has a weak ``intrinsic'' trap that belongs to its polycrystalline
+samples; we leave it out for a single crystal.
 
-\subsection{Trap densities after irradiation}
-
-At 0.1~dpa and room temperature the model gives 780~appm of D1, 490 of D2,
-320 of D3, 480 of D4 and 125 of D5 (figure~\ref{fig:irradiation}): about
-2200~appm of traps for 2.4~appm of hydrogen isotopes. The traps are almost
-empty, which has a strong effect on the TDS (section~\ref{sec:results}).
+After our irradiation the model gives about 2200~appm of traps in total
+(figure~\ref{fig:irradiation}). Compare that with 2.8~appm of gas:
+\textbf{there are several hundred traps for every gas atom}. The traps are
+nearly all empty, and that turns out to shape the whole TDS.
 
 \begin{figure}[ht]
 \centering
-\includegraphics[width=0.7\textwidth]{irradiation.png}
-\caption{Gas and trap build-up during the irradiation.}
+\includegraphics[width=0.65\textwidth]{irradiation.png}
+\caption{During the irradiation. Top: gas produced (dashed) and gas held in
+the sample (solid). Bottom: trap densities.}
 \label{fig:irradiation}
 \end{figure}
 
-Two points limit the use of the model here. The creation parameters were
-fitted for damage at 800~K, and are used at 300~K. And the damage comes from
-protons, which give a softer recoil spectrum than 20~MeV tungsten ions; the
-distribution between vacancies and clusters may differ.
+Two caveats on using this model here: its creation numbers were fitted for
+damage at 800~K and we use them at room temperature, and protons do not
+damage tungsten in quite the same way as heavy ions.
 
-\section{Annealing above 1300~K}
-\label{sec:annealing}
+\subsection{A trap for helium}
 
-\subsection{Why the published annealing is not enough}
+Helium is not in the published model, so we add one trap for it: one helium
+atom sitting in a single vacancy. $^3$He and $^4$He share it. Helium does
+not use the hydrogen traps in the model, and helium atoms do not cluster
+together: with 0.4~appm of helium and hundreds of appm of vacancies, two
+helium atoms almost never meet.
 
-The annealing parameters were fitted between 400 and 800~K. Their
-activation energies are low (0.24 and 0.30~eV), so the annealing rate
-hardly increases with temperature. Used alone up to 2500~K at 1~K\,s$^{-1}$,
-they leave 70 to 130~appm of each trap, and D5 does not anneal at all.
+The energy for a helium atom to escape a vacancy is taken as
+\textbf{4.7~eV}. That is the calculated binding energy of helium to a
+vacancy (4.63~eV) plus the small energy helium needs to hop through the
+lattice (0.07~eV), from Nguyen-Manh and Dudarev (2014), who quote 4.6~eV
+from experiment. Other sources are close: 4.57~eV for the binding
+(Becquart and Domain, 2009), and 5.0~eV for the escape (Boisse et al.,
+2014). It is three to four times the hydrogen energies, which is why helium
+is so much harder to get out.
 
-This is not what is observed. The paper itself notes that recrystallisation
-changes the defects above 1300~K. Zibrov et al.~\cite{zibrov2020} annealed
-self-damaged tungsten single crystals for 15~minutes at 1600 to 2100~K and
-followed the defects by positron annihilation: large vacancy clusters were
-still present after 1600 to 1900~K, and the defects had completely
-recovered after 2000~K.
+How many vacancies does helium see? We do not have a number, so we use the
+same amount and the same annealing as hydrogen trap D1, which is the
+single-vacancy trap. This is a stand-in.
 
-\subsection{The added term}
+\section{How do we get it out?}
 
-A second annealing term is added to every trap, D5 included:
+\subsection{What FESTIM solves}
+
+For each gas, FESTIM follows two populations through the thickness of the
+foil: atoms that are free to move, with concentration $c_\mathrm{m}$, and
+atoms stuck in a trap, with concentration $c_\mathrm{t}$ (both in atoms per
+m$^3$).
+
+The free atoms diffuse, are added by the nuclear reactions, and are lost to
+or gained from the traps:
 \begin{equation}
-A_i = A_{0,i} \, e^{-E_{A,i} / k_\mathrm{B} T}
-+ A_\mathrm{HT} \, e^{-E_\mathrm{HT} / k_\mathrm{B} T},
-\qquad A_\mathrm{HT} = 10^{13}~\mathrm{s^{-1}},
-\quad E_\mathrm{HT} = 6.0~\mathrm{eV}
+\frac{\partial c_\mathrm{m}}{\partial t} =
+\nabla \cdot \left( D \, \nabla c_\mathrm{m} \right) + S
+- \frac{\partial c_\mathrm{t}}{\partial t}
 \end{equation}
-The two values are \emph{chosen}, not fitted, to reproduce the observation
-of Zibrov et al.: a 15~minute anneal leaves 87~\% of the traps at 1800~K,
-34~\% at 1900~K and 0.1~\% at 2000~K. An activation energy of 6~eV is of the
-order of that of self-diffusion in tungsten. In a 1~K\,s$^{-1}$ ramp, which
-is faster than a 15~minute anneal, the traps disappear between 2000 and
-2150~K.
+where $t$ is time, $D$ is the diffusion coefficient of the gas in tungsten
+(m$^2$\,s$^{-1}$), and $S$ is the production rate from
+section~2 (only the part that stops in the foil, and only while the beam is
+on).
 
-The term has no effect on hydrogen, which has left the sample before it
-acts. It decides the result for helium.
-
-\subsection{Two scenarios}
-
-Because this term is an assumption, the model is run twice, and the two
-results are always given side by side:
-\begin{itemize}
-\item \textbf{Traps anneal near 2000~K}: with the added term.
-\item \textbf{Traps survive}: with the published annealing only.
-\end{itemize}
-
-\section{Helium}
-\label{sec:helium}
-
-\subsection{One trap: the mono-vacancy}
-
-Helium does not dissolve in tungsten and binds strongly to any open volume.
-It is modelled as a mobile species with a single trap, one helium atom in a
-mono-vacancy. $^3$He and $^4$He share this trap, and helium does not go in
-the hydrogen traps of the model. There is no clustering of helium: at
-0.4~appm of helium for several hundred appm of vacancies, two helium atoms
-rarely meet at room temperature.
-
-\subsection{Detrapping energy}
-
-The detrapping energy is 4.7~eV: the binding energy of helium to a vacancy,
-4.63~eV, plus the migration energy of interstitial helium, 0.07~eV, both
-from the density functional theory (DFT) calculations of Nguyen-Manh and
-Dudarev~\cite{nguyenmanh2014}, who compare it with an experimental value of
-4.6~eV. Becquart and Domain~\cite{becquart2009} give a similar binding
-energy, 4.57~eV.
-
-Other models use nearby values. The helium TDS model of
-Burwitz~\cite{burwitz2017} uses the DFT results of Boisse et
-al.~\cite{boisse2014}: 5.0~eV for a single helium atom in a vacancy, then
-3.1, 3.0, 2.9, 3.0, 2.6 and 2.3~eV for the second to the seventh atom, with
-an attempt frequency of $10^{14}$~s$^{-1}$ (the literature spans
-$2\times10^{13}$ to $2\times10^{15}$~s$^{-1}$). At 2500~K, 5.0~eV with
-$10^{14}$~s$^{-1}$ gives a detrapping rate 2.5 times higher than 4.7~eV
-with $10^{13}$~s$^{-1}$: the two choices are equivalent within the
-uncertainty. The lower energies for multiply-filled vacancies do not matter
-here, because the vacancies hold at most one helium atom.
-
-\subsection{Vacancy density, and why it controls the release}
-
-The density of the helium trap follows equation~\eqref{eq:traps} with the
-parameters of trap D1, the mono-vacancy trap of hydrogen. This is a
-placeholder.
-
-A helium atom that leaves a vacancy is caught by the next empty vacancy
-within a few nanometres. Release is therefore a diffusion slowed down by
-re-trapping, with an effective diffusivity
+The trapped atoms change by trapping and detrapping:
 \begin{equation}
-D_\mathrm{eff} \simeq \frac{D \, p}{k \, n}
-= \frac{6 \lambda^2 N_\mathrm{W}}{n} \, \nu \, e^{-E_p / k_\mathrm{B} T}
+\frac{\partial c_\mathrm{t}}{\partial t} =
+k \, c_\mathrm{m} \left( n - c_\mathrm{t} \right) - p \, c_\mathrm{t}
+\end{equation}
+\begin{itemize}
+\item $n - c_\mathrm{t}$ is the number of empty traps: the trap density $n$
+from equation~\eqref{eq:traps} minus the ones already occupied.
+\item $k$ is the trapping rate. A free atom is trapped as soon as it
+diffuses onto an empty trap, so $k$ is proportional to $D$.
+\item $p$ is the detrapping rate (s$^{-1}$): how often a trapped atom
+escapes. It is $p = \nu \exp(-E_p / k_\mathrm{B} T)$. Here $\nu$ is how
+often the atom ``tries'' ($10^{13}$ times per second) and $E_p$ is the
+detrapping energy of the trap.
+\end{itemize}
+When there are several traps, there is one such equation per trap. Both
+faces of the foil are in vacuum: any free atom that reaches a surface
+leaves.
+
+\subsection{Why the number of traps matters as much as their energy}
+
+Heating does two things: it makes trapped atoms escape more often ($p$
+rises), and it lets them move. But an escaped atom is not out yet. With
+hundreds of empty traps per gas atom, it is caught again within a few
+nanometres, and has to escape again, thousands of times, before it reaches
+a surface 50~$\mu$m away.
+
+So the gas leaves by a slowed-down diffusion, with an effective diffusion
+coefficient
+\begin{equation}
+D_\mathrm{eff} \approx \frac{D \, p}{k \, n_\mathrm{empty}}
 \label{eq:deff}
 \end{equation}
-Two things follow. The diffusivity of helium cancels out: the release of
-trapped helium does not depend on it. And the release depends on the
-density of empty vacancies $n$ as much as on the detrapping energy. With
-110~appm of vacancies at 2500~K, $D_\mathrm{eff} \approx
-2\times10^{-12}$~m$^2$\,s$^{-1}$ and the time constant of the sample,
-$L^2 / \pi^2 D_\mathrm{eff}$, is about 8~minutes. Without re-trapping, the
-same 4.7~eV would release the helium near 1600~K.
-
-\subsection{Empty and filled vacancies}
-
-The original trap model assumes that filled and empty traps anneal at the
-same rate, and that the gas in an annealed trap is released. For helium
-this would decide the answer by construction: the helium would be released
-wherever the model is told to remove the vacancies.
-
-Here only the empty vacancies anneal. A vacancy that holds a helium atom
-stays until the helium has left by detrapping, which reflects the
-stabilisation of a vacancy by helium. The density of empty vacancies then
-depends on where the helium is, so it cannot be computed in advance. The
-empty vacancies are a species of the FESTIM model, created by a source
-(the creation term of equation~\eqref{eq:traps}) and removed by reactions
-(the annealing terms).
-
-A model with two annealing rates, one for empty and one for filled
-vacancies, would cover the cases in between. It was not added, for two
-reasons. There is no measurement to set the second rate. And an estimate
-shows that it would not widen the range of results: if filled vacancies
-annealed like empty ones, helium would be released as the vacancies
-disappear, between 2000 and 2150~K in the first scenario, and with the
-8~minute time constant of the published annealing at 2500~K in the second.
-Both are close to the results obtained with filled vacancies that never
-anneal.
-
-\section{FESTIM implementation}
-
-The simulation has four phases: irradiation at 300~K with the gas sources
-on, one hour of rest at 300~K, a ramp at 1~K\,s$^{-1}$ to 2500~K, and one
-hour at 2500~K. The rest time, the ramp rate, the maximum temperature and
-the hold time are parameters.
-
+where $n_\mathrm{empty}$ is the density of empty traps. Two things to take
+from this:
 \begin{itemize}
-\item \textbf{Hydrogen traps.} Their density is uniform, so
-equation~\eqref{eq:traps} is integrated before the simulation and given to
-FESTIM as a density that varies in time.
-\item \textbf{Helium trap.} The empty vacancies are an explicit species, as
-explained in section~\ref{sec:helium}.
-\item \textbf{Mesh.} The mobile concentration is zero at the surfaces and
-the gas is trapped within a few nanometres. The cells are 1~nm wide at the
-surfaces and grow towards the middle. Trapped species use discontinuous
-elements.
-\item \textbf{Checks.} The amount of each gas in the sample at the end of
-the irradiation matches the amount expected from the source to 0.03~\%.
-The desorption flux matches the rate of loss of inventory. Tightening the
-solver tolerances by a factor of 1000 changes the flux by about 1~\%.
+\item \textbf{The release temperature depends on how many empty traps there
+are, not only on the trap energy.} Fewer empty traps means faster release.
+\item $D$ cancels out, because $k$ is proportional to $D$. How fast helium
+moves in perfect tungsten, which is poorly known, does not affect the
+result.
+\end{itemize}
+For helium this is a big effect. With no re-trapping at all, 4.7~eV would
+release the helium around 1600~K. With hundreds of appm of empty vacancies
+it is held back by several hundred kelvin, until those vacancies are gone.
+
+\subsection{The traps anneal near 2000~K}
+
+The annealing in the published model was measured up to 800~K. Its
+activation energies are small (0.24 and 0.30~eV), so it speeds up very
+little with temperature. Extrapolated to a 2500~K ramp it leaves 70 to
+130~appm of each trap, and D5 does not anneal at all.
+
+That is not what happens. We know the defects anneal:
+\begin{itemize}
+\item Zibrov et al.\ (\emph{Nucl. Mater. Energy} 2020) annealed ion-damaged
+tungsten single crystals for 15~minutes and looked at the defects with
+positrons: vacancy clusters were still there after 1600 to 1900~K, and
+everything had recovered after 2000~K.
+\item At IPP, two minutes at 2000~K is the standard way to prepare a clean
+tungsten crystal. It leaves fewer than 10~appm of defects.
+\item The single crystals of our own trap model work were annealed at
+2000~K to start from a defect-free state.
 \end{itemize}
 
-\section{Results}
-\label{sec:results}
+So we add a second, high-temperature annealing term to every trap, D5
+included:
+\begin{equation}
+A = \underbrace{A_0 \exp(-E_A / k_\mathrm{B} T)}_{\text{published, fitted to 800 K}}
++ \underbrace{A_\mathrm{HT} \exp(-E_\mathrm{HT} / k_\mathrm{B} T)}_{\text{added}}
+\end{equation}
+with $A_\mathrm{HT} = 10^{13}$~s$^{-1}$ and $E_\mathrm{HT} = 6.0$~eV. These
+two numbers are \emph{picked} to match Zibrov: with them, a 15~minute anneal
+leaves 87~\% of the traps at 1800~K, 34~\% at 1900~K and 0.1~\% at 2000~K.
+In our faster 1~K\,s$^{-1}$ ramp the traps disappear between 2000 and
+2150~K. That the traps anneal is solid; exactly where is not, and the helium
+peak follows it.
 
-\subsection{Before the TDS}
+\subsection{Does helium stabilise its vacancy?}
 
-Mobile hydrogen and helium diffuse quickly at room temperature, but the
-traps catch nearly all the gas that stops in the sample: the inventory at
-the end of the irradiation is that of table~\ref{tab:gas}, and it does not
-change during the hour of rest.
+This is the less certain part. Helium is known to stabilise vacancies: a
+vacancy with a helium atom in it does not heal as easily as an empty one.
+How strong the effect is at these temperatures, we do not know. So
+\textbf{we run the model twice}, at the two extremes:
+\begin{itemize}
+\item \textbf{``Helium stabilises its vacancy''}: only empty vacancies
+anneal. A vacancy holding a helium atom stays until the helium has left on
+its own, by paying the 4.7~eV.
+\item \textbf{``No stabilisation''}: a vacancy holding a helium atom anneals
+at the same rate as an empty one, and its helium atom is set free in the
+lattice.
+\end{itemize}
+In FESTIM the empty vacancies are a species of their own, created by the
+damage and removed by annealing reactions. The second scenario adds a
+reaction that turns a trapped helium atom into a free one at the annealing
+rate.
 
-\subsection{Hydrogen isotopes}
+\section{What the TDS looks like}
 
-H, D and T leave the sample in one broad peak with a maximum near 1230~K,
-and are 99~\% released at 1340~K, in both scenarios
-(figure~\ref{fig:tds}). There is one peak and not five because the traps
-are almost empty: a released atom is re-trapped many times on its way to
-the surface, mostly in the deepest traps, so the release is set by the
-whole population of traps. Small peaks between 400 and 700~K, four orders
-of magnitude below the main peak, come from gas trapped within a few
-nanometres of the surfaces, which leaves without being re-trapped.
+The simulation runs the whole history in one go: 24~hours of irradiation at
+300~K, one hour of rest, the ramp at 1~K\,s$^{-1}$ to 2500~K, then one hour
+at 2500~K. Figure~\ref{fig:tds} shows the ramp. The hydrogen isotopes are
+the same in the two scenarios, so only the first is shown.
 
 \begin{figure}[ht]
 \centering
-\includegraphics[width=\textwidth]{tds.png}
-\caption{TDS during the ramp for the two scenarios: desorption flux on a
-linear scale (top) and on a log scale (middle), and trap densities
-(bottom).}
+\includegraphics[width=0.72\textwidth]{tds.png}
+\caption{The TDS ramp. Top: gas flux leaving the sample. Middle: the same
+on a log scale. Bottom: trap densities.}
 \label{fig:tds}
 \end{figure}
 
-\subsection{Helium}
+\subsection{Hydrogen isotopes: one peak near 1230~K}
 
-Table~\ref{tab:results} and figure~\ref{fig:helium} give the release of
-helium in the two scenarios.
+H, D and T come out together in one broad peak with its maximum near 1230~K,
+and 99~\% is out by 1340~K.
+
+You might expect five peaks, one per trap. There is one because the traps
+are nearly empty: an atom that escapes a shallow trap is caught by a deeper
+one, so the gas ends up leaving at a temperature set by the whole trap
+population. The tiny bumps between 400 and 700~K on the log plot are real
+but four orders of magnitude smaller: gas sitting within nanometres of the
+surface, which gets out without being re-trapped.
+
+\subsection{Helium: a sharp peak near 2180~K}
 
 \begin{table}[ht]
 \centering
 \begin{tabular}{lll}
 \toprule
- & Traps anneal near 2000~K & Traps survive \\
+ & Helium stabilises its vacancy & No stabilisation \\
 \midrule
-H, D, T 99~\% released & 1340~K & 1340~K \\
-Helium peak & 2180~K & not reached in the ramp \\
-Helium released at 2500~K & 100~\% & 31~\% \\
-Helium 99~\% released & 2200~K & 14~minutes at 2500~K \\
+Helium peak & 2176~K & 2166~K \\
+99~\% of the helium out & 2204~K & 2186~K \\
 \bottomrule
 \end{tabular}
-\caption{Results of the two scenarios, for a ramp at 1~K\,s$^{-1}$.}
+\caption{Helium release in the two scenarios, at 1~K\,s$^{-1}$.}
 \label{tab:results}
 \end{table}
 
 \begin{figure}[ht]
 \centering
 \includegraphics[width=\textwidth]{helium_release.png}
-\caption{Fraction of the helium released during the ramp (left) and during
-the hold at 2500~K (right).}
+\caption{Helium release in the two scenarios: flux leaving the sample
+(left) and fraction of the helium that has left (right).}
 \label{fig:helium}
 \end{figure}
 
-In the first scenario the helium is released as the empty vacancies
-disappear: the release follows the annealing, not the detrapping energy. In
-the second, helium is still held by re-trapping when the ramp ends, and
-leaves during the hold. The hold is shorter than the estimate of
-section~\ref{sec:helium} because the published annealing keeps removing
-empty vacancies at 2500~K.
+\textbf{The two scenarios give almost the same answer}, 10 to 20~K apart
+(figure~\ref{fig:helium}). The reason is the same in both: what holds the
+helium back is not its own vacancy but the hundreds of appm of \emph{empty}
+vacancies around it, which catch it again every time it escapes. The helium
+comes out when those have annealed, and with nothing left to re-trap it, it
+leaves at once in a sharp peak. With only 0.4~appm of helium, the few
+vacancies it could stabilise are far too few to matter.
 
-In both scenarios all the helium is out within a 2500~K ramp followed by a
-hold of 15 to 30~minutes.
-
-\section{Comparison with helium TDS in the literature}
-
-\textbf{Is 2500~K feasible?} Yes. At IPP Garching, the ROST induction
-furnace heats samples up to 3200~K and can be connected to the TESS
-desorption system, for measurements that the laboratory describes as
-necessary for the release of helium from tungsten~\cite{ipp}. The helium
-TDS system of Burwitz~\cite{burwitz2017} uses electron-beam heating up to
-3000~K, with ramps of 1 to 2.3~K\,s$^{-1}$.
-
-\textbf{What such measurements show.} The observations reported
-in~\cite{burwitz2017} are consistent with the second scenario more than
-with the first:
+So in this model:
 \begin{itemize}
-\item For tungsten implanted with MeV $^3$He, a ramp at 2~K\,s$^{-1}$ to
-2473~K released a negligible amount of helium, and the same ramp followed
-by 30~minutes at 2473~K released all of it (Gasparyan et
-al.~\cite{gasparyan2017}).
-\item For tungsten implanted with 6~keV helium, a high-temperature peak
-starts at 2250~K for a 1~K\,s$^{-1}$ ramp, attributed to helium leaving
-vacancies that hold fewer than two helium atoms.
-\item An earlier study with a 30 to 40~K\,s$^{-1}$ ramp found a peak at
-2650~K with a tail beyond 2900~K; at 1~K\,s$^{-1}$ this peak would be at a
-lower temperature.
+\item the helium peak tells you when the empty vacancies annealed, more than
+it tells you the 4.7~eV;
+\item stabilisation by a single helium atom is not what could push the
+release to higher temperature. What could is anything that keeps traps
+alive above 2000~K: helium atoms gathering into clusters and bubbles, or a
+few appm of defects that survive. Neither is in the model (see the next
+section).
 \end{itemize}
 
-These samples are not the LMNT sample: the helium is implanted, at
-concentrations up to several atomic percent, where vacancies hold several
-helium atoms and bubbles form. They nevertheless suggest that a hold at
-the maximum temperature should be planned for.
+A ramp that stops at 2000~K would get almost none of the helium. The model
+has it all out by 2200~K, well before the end of the ramp, and nothing more
+comes out during the hold. The two helium isotopes behave the same; $^3$He
+is just 30 times less abundant.
 
-\textbf{A practical point.} The same work notes that D$_2$ (4.028~amu) and
-$^4$He (4.003~amu) share the mass-4 channel of a standard mass
-spectrometer. In the model the deuterium has left the sample by 1340~K,
-well before the helium, but a high-resolution spectrometer removes the
-ambiguity.
+\section{Can a TDS actually do this?}
 
-\section{Assumptions and placeholders}
-\label{sec:assumptions}
+\textbf{Yes, 2500~K has been done.} At IPP Garching the ROST induction
+furnace heats samples to 3200~K and can be connected to their TDS system,
+for exactly this purpose: their web page says it is needed to release helium
+from tungsten. A dedicated helium TDS built there (V.~Burwitz, master's
+thesis, IPP report 2017-11) uses electron-beam heating up to 3000~K with
+ramps of 1 to 2.3~K\,s$^{-1}$.
+
+\textbf{What they see:}
+\begin{itemize}
+\item Tungsten implanted with 6~keV helium: most of the helium comes out
+below 2000~K from vacancies holding many helium atoms, and a
+high-temperature peak starts at 2250~K at 1~K\,s$^{-1}$. They put that peak
+down to helium leaving vacancies that hold only one or two helium atoms,
+which is our case. Our peak at 2180~K is in the same place.
+\item Tungsten implanted with MeV $^3$He: a 2~K\,s$^{-1}$ ramp to 2473~K
+released almost nothing, and the same ramp plus 30~minutes at 2473~K
+released everything (Gasparyan et al., 2017, as reported in the Burwitz
+thesis). That is later than our model.
+\item An older measurement with a very fast ramp (30 to 40~K\,s$^{-1}$)
+found a peak at 2650~K. At 1~K\,s$^{-1}$ it would be lower.
+\end{itemize}
+
+\textbf{What this says about stabilisation.} The same thesis summarises the
+atomistic picture. A vacancy can take several helium atoms. Once it holds
+7 to 15 of them, it is cheaper for it to push out a tungsten atom and grow
+than to let a helium atom go (``trap mutation''), and that is how a single
+vacancy turns into a bubble. This is the strong form of stabilisation, and
+it needs many helium atoms per vacancy. Those samples were implanted to
+helium contents of up to several percent. Ours has 0.4~appm of helium for
+780~appm of vacancies, about one helium atom per 2000 vacancies, so we are
+very far from it, unless the helium gathers as the vacancies anneal and
+move during the ramp. The model cannot tell, because vacancies do not move
+in it.
+
+The practical conclusion is the same as theirs: \textbf{plan for a hold at
+the top temperature}, even though the model does not need it.
+
+\textbf{Is there anything in that work we can use in the model?} The
+Burwitz thesis has its own rate-equation model of helium TDS. Its inputs,
+from atomistic calculations, are close to ours:
+\begin{itemize}
+\item Escape energy of a single helium atom from a vacancy: 5.0~eV (we use
+4.7).
+\item Attempt frequency $\nu$: $10^{14}$~s$^{-1}$, within a quoted range of
+$2\times10^{13}$ to $2\times10^{15}$ (we use $10^{13}$).
+\item Helium diffusion: $2.5\times10^{-8}$~m$^2$\,s$^{-1}$ and 0.12~eV (we
+use $2.95\times10^{-8}$ and 0.13).
+\end{itemize}
+At 2500~K their energy and frequency together give an escape rate 2.5 times
+higher than ours, which is within the uncertainty, so we have not changed
+anything. The useful extra is a list of energies for vacancies holding
+several helium atoms (3.1, 3.0, 2.9, 3.0, 2.6, 2.3~eV for the second to
+seventh atom). We do not need them at 0.4~appm, but they are what we would
+use if we wanted to model helium clustering.
+
+\textbf{One practical thing:} D$_2$ (4.028~amu) and $^4$He (4.003~amu) both
+show up at mass 4 on an ordinary mass spectrometer. In the model the
+deuterium is long gone (1340~K) before the helium appears, so the two are
+separated in temperature, but a high-resolution spectrometer would remove
+any doubt.
+
+\section{What is shaky, and what to do next}
+\label{sec:shaky}
 
 \begin{table}[ht]
 \centering
-\begin{tabular}{p{4.2cm}p{5.0cm}p{5.2cm}}
+\begin{tabular}{p{4.3cm}p{4.6cm}p{5.5cm}}
 \toprule
-Input & Value used & What it affects \\
+Input & What we used & What it changes \\
 \midrule
 Damage rate & 0.1~dpa per day, assumed & Irradiation time, so the amount of
 every gas \\
-Trap creation & Fitted for tungsten-ion damage at 800~K & Trap densities
-after irradiation \\
-High-temperature annealing & $10^{13}$~s$^{-1}$, 6.0~eV, chosen to follow
-\cite{zibrov2020} & Helium release temperature \\
-Helium trap density and annealing & Those of hydrogen trap D1 & Helium
-release temperature and hold time \\
-Helium detrapping & 4.7~eV, $10^{13}$~s$^{-1}$ & Helium release; literature
-range 4.6 to 5.0~eV, $10^{13}$ to $10^{15}$~s$^{-1}$ \\
-Helium clustering & None & Bubbles would hold helium to higher
-temperature \\
-Emission of the particles & Isotropic, Bethe ranges & Fraction of each gas
-that stops in the sample \\
-Weak traps (below 1~eV) & None & Low-temperature part of the hydrogen
-spectrum only \\
-Surfaces & Zero concentration, no uptake from the holder & Hydrogen
-released at low temperature \\
+Number of vacancies seen by helium & Same as hydrogen trap D1 & When the
+helium comes out \\
+Annealing near 2000~K & Added term, picked to match anneal experiments &
+Position of the helium peak \\
+Defects left above 2000~K & None & A few appm would re-trap helium and
+delay it to 2400~K or more (hand estimate) \\
+Helium escape energy & 4.7~eV, $\nu = 10^{13}$~s$^{-1}$ & Little, while
+re-trapping controls; sources span 4.6 to 5.0~eV \\
+Helium clustering, bubbles & Not included & Bubbles would hold helium to
+higher temperature \\
+Trap creation & Fitted for heavy ions at 800~K & Number of traps after
+irradiation \\
+Direction and range of the emitted particles & Random direction, simple
+range formula & How much gas stops in the foil \\
 \bottomrule
 \end{tabular}
-\caption{Main assumptions of the model.}
+\caption{The main assumptions.}
 \end{table}
 
-\section{Next steps}
-
-In order of effect on the answer:
+Next steps, most useful first:
 \begin{enumerate}
-\item Replace the damage rate by a calculation with the displacement cross
-section of 30~MeV protons on tungsten.
-\item Find data for the density of vacancies after proton irradiation at
-room temperature and for their annealing above 1300~K, to replace the two
-scenarios by one.
-\item Test whether helium clusters during the ramp, with a model that
-allows several helium atoms in a vacancy, using the energies
-of~\cite{boisse2014}.
-\item Use the forward-peaked angular distributions of TENDL and tabulated
-ranges for the fraction of gas that stops in the sample.
+\item Get a proper damage rate for 30~MeV protons on tungsten. It sets how
+much helium we make.
+\item Find data on how many vacancies proton irradiation leaves at room
+temperature and how they anneal between 1500 and 2200~K. This sets where
+the helium peak is.
+\item Check whether helium clusters during the ramp, by letting vacancies
+hold several helium atoms, with the energies listed above.
+\item Use the real angular distributions and tabulated ranges for the
+fraction of gas that stops in the foil.
 \end{enumerate}
 
-\begin{thebibliography}{99}
-\bibitem{dark2024} J. Dark et al., Modelling neutron damage effects on
-tritium transport in tungsten, \emph{Nucl. Fusion} \textbf{64} (2024)
+\subsection*{Where the numbers come from}
+
+\begin{itemize}
+\item Trap model: J.~Dark et al., \emph{Nucl. Fusion} \textbf{64} (2024)
 086026.
-\bibitem{festim} R. Delaporte-Mathurin et al., FESTIM: an open-source code
-for hydrogen transport simulations, \emph{Int. J. Hydrogen Energy}
-\textbf{63} (2024) 786--802.
-\bibitem{tendl} TENDL-2025, TALYS-based evaluated nuclear data library,
-proton sub-library.
-\bibitem{holzner2020} G. Holzner et al., Solute diffusion of hydrogen
-isotopes in tungsten -- a gas loading experiment, \emph{Phys. Scr.}
-\textbf{T171} (2020) 014034.
-\bibitem{schwarz2023} T. Schwarz-Selinger, A critical review of experiments
-on deuterium retention in displacement-damaged tungsten as function of
-damaging dose, \emph{Mater. Res. Express} \textbf{10} (2023) 102002.
-\bibitem{pecovnik2020} M. Pe\v{c}ovnik et al., Effect of D on the evolution
-of radiation damage in W during high temperature annealing, \emph{Nucl.
+\item Trap creation data: T.~Schwarz-Selinger, \emph{Mater. Res. Express}
+\textbf{10} (2023) 102002.
+\item Annealing data up to 800~K: M.~Pe\v{c}ovnik et al., \emph{Nucl.
 Fusion} \textbf{60} (2020) 106028.
-\bibitem{zibrov2020} M. Zibrov et al., High temperature recovery of
-radiation defects in tungsten and its effect on deuterium retention,
-\emph{Nucl. Mater. Energy} (2020).
-\bibitem{nguyenmanh2014} D. Nguyen-Manh and S. L. Dudarev, Trapping of He
-clusters by inert-gas impurities in tungsten: first-principles predictions
-and experimental validation, arXiv:1408.0630 (2014).
-\bibitem{becquart2009} C. S. Becquart and C. Domain, \emph{J. Nucl. Mater.}
-\textbf{385} (2009) 223.
-\bibitem{burwitz2017} V. Burwitz, Temperature programmed desorption of
-helium in tungsten, Master's thesis, Technische Universit\"at M\"unchen,
-IPP report 2017-11 (2017).
-\bibitem{boisse2014} J. Boisse et al., Modeling of the self trapping of
-helium and the trap mutation in tungsten using DFT and empirical potentials
-based on DFT, \emph{J. Mater. Res.} \textbf{29} (2014) 2374--2386.
-\bibitem{gasparyan2017} Yu. Gasparyan et al., Investigation of H and He
-interaction with radiation defects in tungsten by means of thermal
-desorption spectroscopy, talk at MoD-PMI 2017, J\"ulich, as reported
-in~\cite{burwitz2017}.
-\bibitem{ipp} Max Planck Institute for Plasma Physics, Thermal desorption
-spectroscopy,
-\url{https://www.ipp.mpg.de/5231272/thermal-desorption-spectroscopy}.
-\end{thebibliography}
+\item Recovery of defects at 2000~K: M.~Zibrov et al., High temperature
+recovery of radiation defects in tungsten and its effect on deuterium
+retention, \emph{Nucl. Mater. Energy} (2020).
+\item Helium in a vacancy: D.~Nguyen-Manh and S.~L.~Dudarev,
+arXiv:1408.0630 (2014); C.~S.~Becquart and C.~Domain, \emph{J. Nucl. Mater.}
+\textbf{385} (2009) 223; J.~Boisse et al., \emph{J. Mater. Res.}
+\textbf{29} (2014) 2374.
+\item Helium TDS: V.~Burwitz, Temperature programmed desorption of helium
+in tungsten, master's thesis, TU M\"unchen, IPP report 2017-11 (2017).
+\item High-temperature furnace: the IPP web page on thermal desorption
+spectroscopy,\\ \url{https://www.ipp.mpg.de/5231272/thermal-desorption-spectroscopy}.
+\item Hydrogen diffusion: G.~Holzner et al., \emph{Phys. Scr.}
+\textbf{T171} (2020) 014034.
+\item Cross sections: TENDL-2025, proton sub-library.
+\item FESTIM: R.~Delaporte-Mathurin et al., \emph{Int. J. Hydrogen Energy}
+\textbf{63} (2024) 786.
+\end{itemize}
 
 \end{document}
