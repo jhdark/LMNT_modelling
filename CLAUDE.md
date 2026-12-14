@@ -23,10 +23,12 @@ the next one.
 | `parameters.py` | Every input: beam, sample, TDS, diffusion, traps |
 | `00_download_tendl.py` | Downloads the TENDL-2025 ENDF files for p + W to `data/tendl/` |
 | `01_irradiation_conditions.py` | Proton flux, irradiation time, gas production and the fraction that stops in the sample |
-| `02_festim_model.py` | The FESTIM simulation: irradiation, rest, TDS ramp, TDS hold (about 5 minutes) |
+| `02_festim_model.py` | The FESTIM simulation of one scenario: irradiation, rest, TDS ramp, TDS hold (about 5 minutes) |
 | `03_plot_irradiation.py` | Gas and trap build-up during the irradiation |
-| `04_plot_tds.py` | TDS spectra, trap annealing, and when 99 % of each gas is released |
-| `05_make_gifs.py` | GIFs of the concentration profiles |
+| `04_plot_tds.py` | TDS spectra of the two scenarios, trap annealing, and when 99 % of each gas is released |
+| `05_make_gifs.py` | GIFs of the concentration profiles of one scenario |
+| `lmnt.mplstyle` | Matplotlib style shared by all the plots |
+| `report/report.tex` | Detailed report: model, assumptions, results (compiled to `report/report.pdf`) |
 
 ## Running
 
@@ -35,11 +37,18 @@ conda env create -f environment.yml
 conda activate lmnt-modelling
 python 00_download_tendl.py
 python 01_irradiation_conditions.py
-python 02_festim_model.py
+python 02_festim_model.py traps_anneal
+python 02_festim_model.py traps_survive
 python 03_plot_irradiation.py
 python 04_plot_tds.py
-python 05_make_gifs.py
+python 05_make_gifs.py traps_anneal
+python 05_make_gifs.py traps_survive
 ```
+
+The helium result depends on how the traps anneal above 1300 K, which is not
+known. Two scenarios are defined in `parameters.py` (`traps_anneal`, the
+default, and `traps_survive`) and every result is given for both. Never quote
+a helium release temperature without naming its scenario.
 
 There are no tests. To check a change, rerun the chain and look at:
 
@@ -53,9 +62,11 @@ There are no tests. To check a change, rerun the chain and look at:
 The owner values clarity over performance and brevity. Follow the style of the
 FESTIM documentation examples:
 
-- One linear script per step. No classes, no command-line arguments, no
-  configuration layer beyond `parameters.py`.
+- One linear script per step. No classes, and no configuration layer beyond
+  `parameters.py`. The only command-line argument is the name of the scenario.
 - `import parameters as params`, `import festim as F`, the model is `my_model`.
+- Plots use `plt.style.use("lmnt.mplstyle")` and the colours in
+  `params.gas_colours`.
 - Full variable names, units in comments, a short comment for anything that is
   not obvious.
 - Loops and small helper functions are fine where they avoid repeating the
@@ -77,8 +88,8 @@ FESTIM documentation examples:
   time-dependent density of an `F.ImplicitSpecies`.
 - **High-temperature annealing.** The paper's annealing was fitted up to
   800 K and leaves most traps in place at 2500 K. An extra Arrhenius term
-  (`high_temperature_annealing`) removes all traps near 2000 K, following
-  Zibrov et al. 2020. It is an assumption.
+  (`high_temperature_annealing`) removes all traps near 2000 K in the
+  `traps_anneal` scenario, following Zibrov et al. 2020. It is an assumption.
 - **Helium.** Mobile, with one trap: one helium atom in a mono-vacancy,
   4.7 eV. Only empty vacancies anneal, so the empty vacancies are an explicit
   species (`empty_vacancy`) with a creation source and annealing reactions.
@@ -111,6 +122,8 @@ placeholder it rests on.
 
 ## What not to commit
 
-- `results/profiles.npz` (large) and `data/tendl/` (downloaded) are ignored.
-- Meeting notes and facility slide decks are not part of this repository.
-  Do not add them, or copy their content into committed files.
+- `results/profiles_*.npz` (large) and `data/tendl/` (downloaded) are ignored.
+- When the model or its results change, update `README.md` and
+  `report/report.tex` and recompile the report (any LaTeX engine; `tectonic
+  report.tex` works).
+- Facility slide decks are not part of this repository.

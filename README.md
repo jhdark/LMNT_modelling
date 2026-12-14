@@ -10,16 +10,31 @@ hydrogen isotopes and helium produced in it?
 conda env create -f environment.yml
 conda activate lmnt-modelling
 
-python 00_download_tendl.py           # TENDL-2025 ENDF files for p + W
-python 01_irradiation_conditions.py   # beam + TENDL -> gas production
-python 02_festim_model.py             # irradiation, rest and TDS (~5 min)
-python 03_plot_irradiation.py         # gas and trap build-up during irradiation
-python 04_plot_tds.py                 # TDS spectra and release temperatures
-python 05_make_gifs.py                # gifs of the concentration profiles
+python 00_download_tendl.py                   # TENDL-2025 ENDF files for p + W
+python 01_irradiation_conditions.py           # beam + TENDL -> gas production
+python 02_festim_model.py traps_anneal        # irradiation, rest and TDS (~5 min)
+python 02_festim_model.py traps_survive       # same, second scenario
+python 03_plot_irradiation.py                 # gas and trap build-up
+python 04_plot_tds.py                         # TDS of the two scenarios
+python 05_make_gifs.py traps_anneal           # gifs of the concentration profiles
+python 05_make_gifs.py traps_survive
 ```
 
 All inputs are in `parameters.py`. Outputs go to `results/`, TENDL files to
-`data/tendl/`.
+`data/tendl/`. The plots share one style, `lmnt.mplstyle`.
+
+A detailed description of the model, its assumptions and the results is in
+[report/report.pdf](report/report.pdf) (LaTeX source in `report/report.tex`).
+
+## Two scenarios
+
+The release of helium depends on what happens to the traps above 1300 K,
+which the trap model was not fitted for. The model is therefore run twice:
+
+| Scenario | Annealing of the traps |
+|---|---|
+| `traps_anneal` | Dark et al. 2024, plus a term that removes all traps near 2000 K |
+| `traps_survive` | Dark et al. 2024 only: 70 to 130 appm of each trap left at 2500 K |
 
 ## Model
 
@@ -36,9 +51,9 @@ All inputs are in `parameters.py`. Outputs go to `results/`, TENDL files to
   (Nucl. Fusion 64, 086026), with the trap creation and annealing model of
   that paper. The intrinsic trap of the paper is left out (defect-free single
   crystal).
-- A high-temperature annealing term is added to every trap, so that they are
-  gone at about 2000 K, following Zibrov et al. 2020 (J. Nucl. Mater. 531,
-  152017). It is an assumption, not a fit.
+- In the `traps_anneal` scenario a high-temperature annealing term is added
+  to every trap, so that they are gone at about 2000 K, following Zibrov et
+  al. 2020 (Nucl. Mater. Energy). It is an assumption, not a fit.
 - He3 and He4 are mobile, with a single trap of their own: the mono-vacancy
   (4.7 eV, DFT of Nguyen-Manh & Dudarev 2014, experiment 4.6 eV). They do not
   go in the hydrogen traps. No clustering.
@@ -50,11 +65,16 @@ All inputs are in `parameters.py`. Outputs go to `results/`, TENDL files to
 
 ## Results of the demo
 
-| | 99 % released |
-|---|---|
-| H, D, T | 1340 K, during the 1 K/s ramp |
-| He, empty vacancies anneal near 2000 K (default) | 2200 K, during the ramp |
-| He, `high_temperature_annealing` switched off | 14 minutes into the hold at 2500 K |
+| 99 % released | `traps_anneal` | `traps_survive` |
+|---|---|---|
+| H, D, T | 1340 K, during the 1 K/s ramp | 1340 K, during the ramp |
+| He | 2200 K, during the ramp | 14 minutes into the hold at 2500 K (31 % out when the ramp ends) |
+
+![TDS of the two scenarios](results/tds.png)
+
+![Helium release](results/helium_release.png)
+
+![He4 profiles](results/He4_traps_anneal.gif)
 
 ## Known simplifications
 
