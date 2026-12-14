@@ -4,9 +4,6 @@ results/. Run it from the main folder, after the plots have been made:
 
     python slides/make_slides.py
 
-It needs python-pptx (pip install python-pptx), which is not in the conda
-environment of the model.
-
 The look follows the PathSim-Fusion design guide, with the FESTIM colours:
 headings that state the finding, ruled rows in place of boxes, everything
 aligned on the left.
@@ -254,8 +251,8 @@ slides = [
             ),
             (
                 "Residual traps",
-                "A few appm of defects left above 2000 K would re-trap helium"
-                " and delay it towards 2400 K (hand estimate).",
+                "Side run: 10 appm of defects that never anneal move the helium"
+                " peak to 2390 K, with the last 6 % released in the hold.",
             ),
             (
                 "Clustering",

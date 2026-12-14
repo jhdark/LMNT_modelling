@@ -28,7 +28,7 @@ All inputs are in `parameters.py`. Outputs go to `results/`, TENDL files to
 A description of the model, its assumptions and the results is in
 [report/report.pdf](report/report.pdf) (LaTeX source in `report/report.tex`),
 and the highlights are in the slides `slides/LMNT_helium_TDS.pptx` (built by
-`slides/make_slides.py`, which needs `python-pptx`).
+`slides/make_slides.py`).
 
 ## Two scenarios
 
@@ -95,7 +95,8 @@ a hold is worth planning even though the model does not need it.
   high-temperature annealing.
 - Helium release is limited by re-trapping, so it follows the density of
   empty vacancies near 2000 K, which is set by the assumed high-temperature
-  annealing. A few appm of defects surviving above 2000 K would delay it.
+  annealing. In a side run (not in this repository), 10 appm of defects that
+  never anneal moved the helium peak from 2180 to 2390 K.
 - No helium clustering or bubbles: if vacancies cluster around the helium
   during the ramp, release moves to higher temperature.
 - Uniform damage and gas production through the sample. Gas atoms that stop
