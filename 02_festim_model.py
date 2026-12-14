@@ -9,12 +9,18 @@ Step 2: FESTIM model of the tungsten sample, in one simulation:
 
 Five gases are followed: H, D, T, He3 and He4.
 
-Results saved for the next steps:
-    results/derived_quantities.csv   desorption fluxes, inventories, trap densities
-    results/profiles.npz             concentration profiles through the sample
+The model is run for one of the two scenarios of parameters.py:
+
+    python 02_festim_model.py traps_anneal     (default)
+    python 02_festim_model.py traps_survive
+
+Results saved for the next steps, with the name of the scenario:
+    results/derived_quantities_<scenario>.csv   fluxes, inventories, trap densities
+    results/profiles_<scenario>.npz             concentration profiles
 """
 
 import json
+import sys
 
 import festim as F
 import numpy as np
@@ -26,6 +32,20 @@ with open("results/irradiation_conditions.json") as f:
     irradiation = json.load(f)
 
 damage_rate = irradiation["damage_rate"]  # dpa s-1
+
+# ----------------------------------------------------------------------------
+# Scenario: do the traps anneal at high temperature, or do they survive?
+# ----------------------------------------------------------------------------
+
+if len(sys.argv) > 1:
+    scenario = sys.argv[1]
+else:
+    scenario = "traps_anneal"
+
+with_high_temperature_annealing = params.scenarios[scenario][
+    "high_temperature_annealing"
+]
+print(f"Scenario: {scenario}")
 
 # ----------------------------------------------------------------------------
 # Timeline
@@ -111,11 +131,16 @@ my_model.species = [H, D, T, He3, He4]
 
 def annealing_rate(trap, T):
     """Returns the annealing rate of a trap (s-1) at the temperature T: the
-    annealing of Dark et al. 2024 plus the high-temperature annealing"""
-    high_temperature = params.high_temperature_annealing
-
+    annealing of Dark et al. 2024 plus, depending on the scenario, the
+    high-temperature annealing"""
     rate = trap["A_0"] * np.exp(-trap["E_A"] / (F.k_B * T))
-    rate += high_temperature["A_0"] * np.exp(-high_temperature["E_A"] / (F.k_B * T))
+
+    if with_high_temperature_annealing:
+        high_temperature = params.high_temperature_annealing
+        rate += high_temperature["A_0"] * np.exp(
+            -high_temperature["E_A"] / (F.k_B * T)
+        )
+
     return rate
 
 
@@ -238,14 +263,16 @@ vacancy_annealing = F.ArrheniusReaction(
     E_k=vacancy["E_A"],
     volume=volume,
 )
-vacancy_high_temperature_annealing = F.ArrheniusReaction(
-    reactant=[empty_vacancy],
-    k_0=params.high_temperature_annealing["A_0"],
-    E_k=params.high_temperature_annealing["E_A"],
-    volume=volume,
-)
 my_model.reactions.append(vacancy_annealing)
-my_model.reactions.append(vacancy_high_temperature_annealing)
+
+if with_high_temperature_annealing:
+    vacancy_high_temperature_annealing = F.ArrheniusReaction(
+        reactant=[empty_vacancy],
+        k_0=params.high_temperature_annealing["A_0"],
+        E_k=params.high_temperature_annealing["E_A"],
+        volume=volume,
+    )
+    my_model.reactions.append(vacancy_high_temperature_annealing)
 
 # creation: same model as the hydrogen traps. During the irradiation there is
 # much less helium than vacancies, so the density that sets the saturation
@@ -383,7 +410,7 @@ for trapped in trapped_species:
 columns["vacancy_trap_density"] = vacancies / L
 
 np.savetxt(
-    "results/derived_quantities.csv",
+    f"results/derived_quantities_{scenario}.csv",
     np.column_stack(list(columns.values())),
     delimiter=",",
     header=",".join(columns.keys()),
@@ -397,7 +424,7 @@ np.savetxt(
 # the mobile (continuous) and trapped (discontinuous) species do not have the
 # same points, so their x coordinates are saved separately
 np.savez(
-    "results/profiles.npz",
+    f"results/profiles_{scenario}.npz",
     time=time,
     temperature=columns["temperature"],
     x_mobile=profiles["H"].x,

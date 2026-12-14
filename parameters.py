@@ -125,12 +125,29 @@ hydrogen_traps = [
 #     dn/dt = ... - A_0 * exp(-E_A / (k_B * T)) * n
 #
 # ASSUMPTION, not a fit. The values are chosen to follow Zibrov et al. 2020
-# (J. Nucl. Mater. 531, 152017): in self-damaged tungsten single crystals
-# annealed for 15 minutes, vacancy clusters are still there at 1900 K and all
-# the defects are gone at 2000 K. With these values, 15 minutes leave 87 % of
+# ("High temperature recovery of radiation defects in tungsten and its effect
+# on deuterium retention", Nucl. Mater. Energy): in self-damaged tungsten
+# single crystals annealed for 15 minutes, vacancy clusters are still there
+# at 1900 K and all the defects are gone at 2000 K. With these values, 15 minutes leave 87 % of
 # the traps at 1800 K, 34 % at 1900 K and 0.1 % at 2000 K.
-# Set A_0 to 0 to switch it off.
 high_temperature_annealing = {"A_0": 1e13, "E_A": 6.0}  # s-1, eV
+
+# The release of helium depends on what happens to the traps at high
+# temperature, which is not known. The model is therefore run for two
+# scenarios, with and without the high-temperature annealing:
+#
+#     python 02_festim_model.py traps_anneal
+#     python 02_festim_model.py traps_survive
+scenarios = {
+    "traps_anneal": {
+        "label": "Traps anneal near 2000 K",
+        "high_temperature_annealing": True,
+    },
+    "traps_survive": {
+        "label": "Traps survive",
+        "high_temperature_annealing": False,
+    },
+}
 
 # Helium is mobile, with a single trap: one helium atom in a mono-vacancy.
 # He3 and He4 share it. Helium does not go in the hydrogen traps above.
@@ -141,6 +158,9 @@ high_temperature_annealing = {"A_0": 1e13, "E_A": 6.0}  # s-1, eV
 # from the DFT calculations of Nguyen-Manh & Dudarev 2014 (arXiv:1408.0630),
 # who compare it to an experimental value of 4.6 eV (Landolt-Bornstein).
 # Becquart & Domain 2009 give a similar binding energy (4.57 eV).
+# For comparison, the helium TDS model of Burwitz 2017 (IPP report 2017-11)
+# uses 5.0 eV with an attempt frequency of 1e14 s-1 (DFT of Boisse et al.
+# 2014): at 2500 K this gives a detrapping rate 2.5 times higher than here.
 # This is the most important parameter for the question "how hot does the TDS
 # need to go?".
 #
@@ -156,4 +176,17 @@ helium_trap = {
     "A_0": 6.1838e-3,
     "E_A": 0.24,
     "E_p": 4.7,
+}
+
+# ----------------------------------------------------------------------------
+# Plots
+# ----------------------------------------------------------------------------
+
+# colour of each gas in the plots and gifs
+gas_colours = {
+    "H": "#1a4848",
+    "D": "#F46036",
+    "T": "#c98f00",
+    "He3": "#56b4e9",
+    "He4": "#b0307a",
 }
