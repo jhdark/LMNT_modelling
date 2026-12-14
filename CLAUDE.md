@@ -29,7 +29,7 @@ the next one.
 | `05_make_gifs.py` | GIFs of the concentration profiles of one scenario |
 | `lmnt.mplstyle` | Matplotlib style shared by all the plots |
 | `report/report.tex` | Informal report for the team: model, assumptions, results (compiled to `report/report.pdf`) |
-| `slides/make_slides.py` | Builds the slide deck `slides/LMNT_helium_TDS.pptx` (needs `python-pptx`) |
+| `slides/make_slides.py` | Builds the slide deck `slides/LMNT_helium_TDS.pptx` |
 
 ## Running
 

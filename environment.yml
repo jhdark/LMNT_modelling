@@ -18,3 +18,4 @@ dependencies:
   - pip
   - pip:
       - endf  # reads the TENDL files (ENDF-6 format)
+      - python-pptx  # only to build the slides
