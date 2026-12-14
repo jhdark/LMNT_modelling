@@ -1,9 +1,12 @@
 """
-Step 4: plot the TDS of the two scenarios (traps anneal near 2000 K, or traps
-survive), and find when all the gas is released from the sample.
+Step 4: plot the TDS, and find when all the gas is released from the sample.
+
+The two scenarios of parameters.py (helium stabilises its vacancy, or not)
+only differ for helium, so the full TDS is plotted for the first one and the
+helium release is compared between the two.
 
     results/tds.png              TDS spectra and trap densities during the ramp
-    results/helium_release.png   helium released during the ramp and the hold
+    results/helium_release.png   helium release in the two scenarios
 """
 
 import json
@@ -43,115 +46,112 @@ def fraction_released(scenario, part, name):
     return 1 - part[scenario][f"{name}_inventory"] / inventory_at_start
 
 
-def minutes_in_hold(scenario):
-    return (hold[scenario]["time"] - hold_start) / 60
-
-
 # ----------------------------------------------------------------------------
-# When is 99 % of each gas released?
+# Where is the desorption peak of each gas, and when is 99 % of it released?
 # ----------------------------------------------------------------------------
 
 for scenario, description in params.scenarios.items():
-    print(f"{description['label']}: 99 % of the gas is released")
+    print(description["label"])
 
     for name in params.gas_colours:
+        T = ramp[scenario]["temperature"]
+        T_peak = T[np.argmax(ramp[scenario][f"{name}_desorption"])]
+
         released_ramp = fraction_released(scenario, ramp, name)
         released_hold = fraction_released(scenario, hold, name)
 
         if released_ramp[-1] >= 0.99:
-            T_99 = ramp[scenario]["temperature"][np.argmax(released_ramp >= 0.99)]
-            print(f"    {name:>3}: during the ramp, at {T_99:.0f} K")
+            T_99 = T[np.argmax(released_ramp >= 0.99)]
+            print(f"    {name:>3}: peak at {T_peak:.0f} K, 99 % released at {T_99:.0f} K")
         elif released_hold[-1] >= 0.99:
-            t_99 = minutes_in_hold(scenario)[np.argmax(released_hold >= 0.99)]
+            minutes = (hold[scenario]["time"] - hold_start) / 60
+            t_99 = minutes[np.argmax(released_hold >= 0.99)]
             print(
-                f"    {name:>3}: after {t_99:.0f} minutes at"
+                f"    {name:>3}: 99 % released after {t_99:.0f} minutes at"
                 f" {params.tds_max_temperature} K"
-                f" ({released_ramp[-1]:.0%} released at the end of the ramp)"
             )
         else:
-            print(
-                f"    {name:>3}: not reached,"
-                f" {released_hold[-1]:.0%} released at the end of the hold"
-            )
+            print(f"    {name:>3}: {released_hold[-1]:.0%} released after the hold")
 
 # ----------------------------------------------------------------------------
-# TDS spectra and trap densities during the ramp: one column per scenario
+# TDS spectra and trap densities during the ramp, first scenario
 # ----------------------------------------------------------------------------
 
-fig, axes = plt.subplots(nrows=3, ncols=2, sharex=True, sharey="row", figsize=(11, 9))
+scenario = "helium_stabilises"
+T = ramp[scenario]["temperature"]
 
-for column, (scenario, description) in enumerate(params.scenarios.items()):
-    ax_flux, ax_flux_log, ax_traps = axes[:, column]
-    T = ramp[scenario]["temperature"]
+fig, (ax_flux, ax_flux_log, ax_traps) = plt.subplots(
+    nrows=3, sharex=True, figsize=(7.5, 9.5)
+)
 
-    # the desorption flux is plotted twice: on a linear scale, as measured in
-    # a TDS, and on a log scale, to see the small peaks
-    for name, colour in params.gas_colours.items():
-        flux = ramp[scenario][f"{name}_desorption"]
-        ax_flux.plot(T, flux / 1e16, color=colour, label=name)
-        ax_flux_log.plot(T, flux, color=colour)
+# the desorption flux is plotted twice: on a linear scale, as measured in a
+# TDS, and on a log scale, to see the small peaks
+for name, colour in params.gas_colours.items():
+    flux = ramp[scenario][f"{name}_desorption"]
+    ax_flux.plot(T, flux / 1e16, color=colour, label=name)
+    ax_flux_log.plot(T, flux, color=colour)
 
-    # trap densities, which decrease as the traps anneal
-    for trap in params.hydrogen_traps:
-        density = ramp[scenario][f"{trap['name']}_trap_density"]  # m-3
-        ax_traps.plot(
-            T,
-            density / params.w_atom_density * 1e6,
-            label=f"{trap['name']} ({trap['E_p']} eV)",
-        )
+# trap densities, which decrease as the traps anneal
+for trap in params.hydrogen_traps:
+    density = ramp[scenario][f"{trap['name']}_trap_density"]  # m-3
     ax_traps.plot(
         T,
-        ramp[scenario]["vacancy_trap_density"] / params.w_atom_density * 1e6,
-        color="black",
-        linestyle="dashed",
-        label=f"helium trap ({params.helium_trap['E_p']} eV)",
+        density / params.w_atom_density * 1e6,
+        label=f"{trap['name']} ({trap['E_p']} eV)",
     )
+ax_traps.plot(
+    T,
+    ramp[scenario]["vacancy_trap_density"] / params.w_atom_density * 1e6,
+    color="black",
+    linestyle="dashed",
+    label=f"helium trap ({params.helium_trap['E_p']} eV)",
+)
 
-    ax_flux.set_title(description["label"])
-    ax_flux.set_ylim(bottom=0)
-    ax_flux_log.set_yscale("log")
-    ax_flux_log.set_ylim(1e11, 1e18)
-    ax_traps.set_ylim(bottom=0)
-    ax_traps.set_xlabel("Temperature (K)")
-    ax_traps.set_xlim(params.storage_temperature, params.tds_max_temperature)
+ax_flux.set_title(f"TDS at {params.tds_ramp_rate} K/s")
+ax_flux.set_ylabel("Desorption flux\n(10$^{16}$ m$^{-2}$ s$^{-1}$)")
+ax_flux.set_ylim(bottom=0)
+ax_flux.legend(loc="upper left")
 
-axes[0, 0].set_ylabel("Desorption flux (10$^{16}$ m$^{-2}$ s$^{-1}$)")
-axes[1, 0].set_ylabel("Desorption flux (m$^{-2}$ s$^{-1}$)")
-axes[2, 0].set_ylabel("Trap density (appm)")
-axes[0, 1].legend()
-axes[2, 0].legend(loc="lower left")
+ax_flux_log.set_title("Same, on a log scale")
+ax_flux_log.set_ylabel("Desorption flux\n(m$^{-2}$ s$^{-1}$)")
+ax_flux_log.set_yscale("log")
+ax_flux_log.set_ylim(1e11, 1e18)
+
+ax_traps.set_title("Traps left in the sample")
+ax_traps.set_ylabel("Trap density (appm)")
+ax_traps.set_ylim(0, 1000)
+ax_traps.set_xlabel("Temperature (K)")
+ax_traps.set_xlim(params.storage_temperature, params.tds_max_temperature)
+ax_traps.legend(loc="upper right", ncols=2)
 
 plt.savefig("results/tds.png")
 
 # ----------------------------------------------------------------------------
-# Helium released during the ramp, then during the hold
+# Helium release in the two scenarios
 # ----------------------------------------------------------------------------
 
-fig, (ax_ramp, ax_hold) = plt.subplots(
-    ncols=2, sharey=True, figsize=(11, 4.5), width_ratios=[1.5, 1]
-)
+fig, (ax_flux, ax_released) = plt.subplots(ncols=2, sharex=True, figsize=(11, 4.5))
 
 for scenario, description in params.scenarios.items():
-    ax_ramp.plot(
-        ramp[scenario]["temperature"],
-        fraction_released(scenario, ramp, "He4"),
-        label=description["label"],
+    T = ramp[scenario]["temperature"]
+
+    ax_flux.plot(T, ramp[scenario]["He4_desorption"] / 1e16)
+    ax_released.plot(
+        T, fraction_released(scenario, ramp, "He4"), label=description["label"]
     )
-    ax_hold.plot(minutes_in_hold(scenario), fraction_released(scenario, hold, "He4"))
 
-for ax in [ax_ramp, ax_hold]:
-    ax.axhline(0.99, color="grey", linestyle="dotted", linewidth=1)
+ax_flux.set_title("He4 desorption flux")
+ax_flux.set_xlabel("Temperature (K)")
+ax_flux.set_ylabel("Desorption flux (10$^{16}$ m$^{-2}$ s$^{-1}$)")
+ax_flux.set_xlim(1800, params.tds_max_temperature)
+ax_flux.set_ylim(bottom=0)
 
-ax_ramp.set_title(f"Ramp at {params.tds_ramp_rate} K/s")
-ax_ramp.set_xlabel("Temperature (K)")
-ax_ramp.set_ylabel("Fraction of the helium released")
-ax_ramp.set_xlim(1400, params.tds_max_temperature)
-ax_ramp.set_ylim(0, 1.05)
-ax_ramp.legend(loc="center left")
+ax_released.set_title("Fraction of the He4 released")
+ax_released.set_xlabel("Temperature (K)")
+ax_released.set_ylim(0, 1.05)
 
-ax_hold.set_title(f"Hold at {params.tds_max_temperature} K")
-ax_hold.set_xlabel("Time in the hold (minutes)")
-ax_hold.set_xlim(0, params.tds_hold_time / 60)
+# legend above the two plots, so that it does not cover the curves
+fig.legend(loc="outside upper center", ncols=2)
 
 plt.savefig("results/helium_release.png")
 plt.show()

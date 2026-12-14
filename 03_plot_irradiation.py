@@ -21,7 +21,7 @@ irradiation_end = irradiation["irradiation_time"]  # s
 
 # the irradiation is the same in the two scenarios
 data = np.genfromtxt(
-    "results/derived_quantities_traps_anneal.csv", delimiter=",", names=True
+    "results/derived_quantities_helium_stabilises.csv", delimiter=",", names=True
 )
 
 # only keep the irradiation part of the simulation
