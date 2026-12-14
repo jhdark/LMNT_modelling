@@ -4,6 +4,7 @@ __pycache__/
 *.pdf
 !report/report.pdf
 *.pptx
+!slides/*.pptx
 .claude/
 
 # downloaded by 00_download_tendl.py
