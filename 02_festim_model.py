@@ -11,8 +11,8 @@ Five gases are followed: H, D, T, He3 and He4.
 
 The model is run for one of the two scenarios of parameters.py:
 
-    python 02_festim_model.py traps_anneal     (default)
-    python 02_festim_model.py traps_survive
+    python 02_festim_model.py helium_stabilises     (default)
+    python 02_festim_model.py no_stabilisation
 
 Results saved for the next steps, with the name of the scenario:
     results/derived_quantities_<scenario>.csv   fluxes, inventories, trap densities
@@ -34,17 +34,15 @@ with open("results/irradiation_conditions.json") as f:
 damage_rate = irradiation["damage_rate"]  # dpa s-1
 
 # ----------------------------------------------------------------------------
-# Scenario: do the traps anneal at high temperature, or do they survive?
+# Scenario: does a helium atom stabilise the vacancy it sits in?
 # ----------------------------------------------------------------------------
 
 if len(sys.argv) > 1:
     scenario = sys.argv[1]
 else:
-    scenario = "traps_anneal"
+    scenario = "helium_stabilises"
 
-with_high_temperature_annealing = params.scenarios[scenario][
-    "high_temperature_annealing"
-]
+helium_stabilises_vacancies = params.scenarios[scenario]["helium_stabilises_vacancies"]
 print(f"Scenario: {scenario}")
 
 # ----------------------------------------------------------------------------
@@ -131,15 +129,11 @@ my_model.species = [H, D, T, He3, He4]
 
 def annealing_rate(trap, T):
     """Returns the annealing rate of a trap (s-1) at the temperature T: the
-    annealing of Dark et al. 2024 plus, depending on the scenario, the
-    high-temperature annealing"""
-    rate = trap["A_0"] * np.exp(-trap["E_A"] / (F.k_B * T))
+    annealing of Dark et al. 2024 plus the high-temperature annealing"""
+    high_temperature = params.high_temperature_annealing
 
-    if with_high_temperature_annealing:
-        high_temperature = params.high_temperature_annealing
-        rate += high_temperature["A_0"] * np.exp(
-            -high_temperature["E_A"] / (F.k_B * T)
-        )
+    rate = trap["A_0"] * np.exp(-trap["E_A"] / (F.k_B * T))
+    rate += high_temperature["A_0"] * np.exp(-high_temperature["E_A"] / (F.k_B * T))
 
     return rate
 
@@ -226,23 +220,41 @@ for trap in params.hydrogen_traps:
 # ----------------------------------------------------------------------------
 # Helium trap: He3 and He4 are mobile, with a single trap, the vacancies.
 #
-# Only the empty vacancies anneal: a vacancy that holds a helium atom stays
-# until the helium has left it. The density of empty vacancies then depends
-# on where the helium is, so it cannot be computed in advance: the empty
-# vacancies are a species of the model, created by a source and annealed by
-# reactions.
+# The density of empty vacancies depends on where the helium is, so it cannot
+# be computed in advance like the hydrogen traps: the empty vacancies are a
+# species of the model, created by a source and annealed by reactions.
+#
+# The two annealing terms (the one of Dark et al. 2024 and the
+# high-temperature one) always apply to the empty vacancies. Whether they
+# also apply to a vacancy that holds a helium atom depends on the scenario.
 # ----------------------------------------------------------------------------
 
 vacancy = params.helium_trap
 
+annealing_terms = [
+    {"A_0": vacancy["A_0"], "E_A": vacancy["E_A"]},
+    params.high_temperature_annealing,
+]
+
 empty_vacancy = F.Species("empty_vacancy", mobile=False)
 my_model.species.append(empty_vacancy)
 
+# annealing of the empty vacancies: empty vacancy --> nothing
+for term in annealing_terms:
+    annealing = F.ArrheniusReaction(
+        reactant=[empty_vacancy],
+        k_0=term["A_0"],
+        E_k=term["E_A"],
+        volume=volume,
+    )
+    my_model.reactions.append(annealing)
+
 for isotope in helium_isotopes:
     trapped = F.Species(f"{isotope.name}_trapped_vacancy", mobile=False)
+    my_model.species.append(trapped)
 
     # mobile + empty vacancy <--> trapped
-    reaction = F.ArrheniusReaction(
+    trapping = F.ArrheniusReaction(
         reactant=[isotope, empty_vacancy],
         product=[trapped],
         k_0=params.D_0[isotope.name]
@@ -252,27 +264,22 @@ for isotope in helium_isotopes:
         E_p=vacancy["E_p"],
         volume=volume,
     )
+    my_model.reactions.append(trapping)
 
-    my_model.species.append(trapped)
-    my_model.reactions.append(reaction)
-
-# annealing: empty vacancy --> nothing
-vacancy_annealing = F.ArrheniusReaction(
-    reactant=[empty_vacancy],
-    k_0=vacancy["A_0"],
-    E_k=vacancy["E_A"],
-    volume=volume,
-)
-my_model.reactions.append(vacancy_annealing)
-
-if with_high_temperature_annealing:
-    vacancy_high_temperature_annealing = F.ArrheniusReaction(
-        reactant=[empty_vacancy],
-        k_0=params.high_temperature_annealing["A_0"],
-        E_k=params.high_temperature_annealing["E_A"],
-        volume=volume,
-    )
-    my_model.reactions.append(vacancy_high_temperature_annealing)
+    # without stabilisation, a vacancy that holds a helium atom anneals like
+    # an empty one and sets its helium free: trapped --> mobile
+    if not helium_stabilises_vacancies:
+        for term in annealing_terms:
+            annealing = F.ArrheniusReaction(
+                reactant=[trapped],
+                product=[isotope],
+                k_0=term["A_0"],
+                E_k=term["E_A"],
+                p_0=0,  # no reverse reaction
+                E_p=0,
+                volume=volume,
+            )
+            my_model.reactions.append(annealing)
 
 # creation: same model as the hydrogen traps. During the irradiation there is
 # much less helium than vacancies, so the density that sets the saturation

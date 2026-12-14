@@ -128,24 +128,28 @@ hydrogen_traps = [
 # ("High temperature recovery of radiation defects in tungsten and its effect
 # on deuterium retention", Nucl. Mater. Energy): in self-damaged tungsten
 # single crystals annealed for 15 minutes, vacancy clusters are still there
-# at 1900 K and all the defects are gone at 2000 K. With these values, 15 minutes leave 87 % of
-# the traps at 1800 K, 34 % at 1900 K and 0.1 % at 2000 K.
+# at 1900 K and all the defects are gone at 2000 K. With these values,
+# 15 minutes leave 87 % of the traps at 1800 K, 34 % at 1900 K and 0.1 % at 2000 K.
 high_temperature_annealing = {"A_0": 1e13, "E_A": 6.0}  # s-1, eV
 
-# The release of helium depends on what happens to the traps at high
-# temperature, which is not known. The model is therefore run for two
-# scenarios, with and without the high-temperature annealing:
+# All the traps anneal near 2000 K. What is less certain is what the helium
+# does to the vacancy it sits in. The model is run for two scenarios:
 #
-#     python 02_festim_model.py traps_anneal
-#     python 02_festim_model.py traps_survive
+#     python 02_festim_model.py helium_stabilises
+#     python 02_festim_model.py no_stabilisation
+#
+# helium_stabilises: a vacancy that holds a helium atom does not anneal. It
+#     stays until the helium has left it, by detrapping.
+# no_stabilisation: a vacancy that holds a helium atom anneals like an empty
+#     one, and its helium atom is set free in the lattice.
 scenarios = {
-    "traps_anneal": {
-        "label": "Traps anneal near 2000 K",
-        "high_temperature_annealing": True,
+    "helium_stabilises": {
+        "label": "Helium stabilises its vacancy",
+        "helium_stabilises_vacancies": True,
     },
-    "traps_survive": {
-        "label": "Traps survive",
-        "high_temperature_annealing": False,
+    "no_stabilisation": {
+        "label": "No stabilisation",
+        "helium_stabilises_vacancies": False,
     },
 }
 
